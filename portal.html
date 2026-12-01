@@ -345,6 +345,13 @@
                     Override any section for this client. Leave blank to use the default text.
                 </p>
 
+                <!-- Sections included in this client's contract -->
+                <div style="padding:16px 24px 0">
+                    <div style="font-family:var(--font-sans);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#aaa;margin-bottom:6px">Sections Included</div>
+                    <p id="section-toggles-hint" style="font-family:var(--font-sans);font-size:12px;color:#888;margin:0 0 10px">Uncheck a section to remove it from this client's contract. Later sections renumber automatically.</p>
+                    <div id="section-toggles" class="scope-checkboxes"></div>
+                </div>
+
                 <!-- Scope of Services label overrides -->
                 <div style="padding:16px 24px 0">
                     <div style="font-family:var(--font-sans);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#aaa;margin-bottom:10px">Scope of Services — Label Overrides</div>
@@ -541,7 +548,7 @@
                 </div>
 
                 <!-- 1. EVENT DETAILS -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="eventDetails">
                     <h3 class="agreement-section-title">1. EVENT DETAILS</h3>
                     <div class="event-details-list">
                         <div class="event-detail-row">
@@ -584,7 +591,7 @@
                 </div>
 
                 <!-- 2. SCOPE OF SERVICES -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="scope">
                     <h3 class="agreement-section-title">2. SCOPE OF SERVICES</h3>
                     <div data-contract-section="scope">
                         <ol type="a" class="contract-list">
@@ -600,7 +607,7 @@
                 </div>
 
                 <!-- 3. CLIENT REQUIREMENTS -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="clientReqs">
                     <h3 class="agreement-section-title">3. CLIENT REQUIREMENTS</h3>
                     <div data-contract-section="clientReqs">
                         <ol type="a" class="contract-list">
@@ -612,7 +619,7 @@
                 </div>
 
                 <!-- 4. PAYMENT TERMS -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="paymentTerms">
                     <h3 class="agreement-section-title">4. PAYMENT TERMS</h3>
                     <div data-contract-section="paymentTerms">
                         <ol type="a" class="contract-list">
@@ -633,7 +640,7 @@
                 </div>
 
                 <!-- 5. ACCEPTABLE FORMS OF PAYMENT -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="paymentForms">
                     <h3 class="agreement-section-title">5. ACCEPTABLE FORMS OF PAYMENT</h3>
                     <ol type="a" class="contract-list">
                         <li>
@@ -659,7 +666,7 @@
                 </div>
 
                 <!-- 6. CLIENT PORTAL -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="gcp">
                     <h3 class="agreement-section-title">6. CLIENT PORTAL</h3>
                     <div data-contract-section="gcp">
                         <p class="agreement-text">The Client Portal is an online planning platform provided by the Artist to the Client upon contract execution. It includes the Song Selector, Day-of Checklist, and Ceremony Planner — tools used to collect live music preferences and key wedding day details.</p>
@@ -673,7 +680,7 @@
                 </div>
 
                 <!-- 7. SONG REQUESTS -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="songRequests">
                     <h3 class="agreement-section-title">7. SONG REQUESTS</h3>
                     <div data-contract-section="songRequests">
                         <ol type="a" class="contract-list">
@@ -687,7 +694,7 @@
                 </div>
 
                 <!-- 8. ATTIRE -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="attire">
                     <h3 class="agreement-section-title">8. ATTIRE</h3>
                     <ol type="a" class="contract-list">
                         <li>
@@ -708,7 +715,7 @@
                 </div>
 
                 <!-- 9. PERSONAL SERVICE GUARANTEE -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="serviceGuarantee">
                     <h3 class="agreement-section-title">9. PERSONAL SERVICE GUARANTEE</h3>
                     <div data-contract-section="serviceGuarantee">
                         <ol type="a" class="contract-list">
@@ -718,7 +725,7 @@
                 </div>
 
                 <!-- 10. ACCESS AND SETUP -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="accessSetup">
                     <h3 class="agreement-section-title">10. ACCESS AND SETUP</h3>
                     <div data-contract-section="accessSetup">
                         <ol type="a" class="contract-list">
@@ -731,7 +738,7 @@
                 </div>
 
                 <!-- 11. ATTENDANCE -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="attendance">
                     <h3 class="agreement-section-title">11. ATTENDANCE</h3>
                     <div data-contract-section="attendance">
                         <ol type="a" class="contract-list">
@@ -741,7 +748,7 @@
                 </div>
 
                 <!-- 12. CONSENT TO USE OF PHOTOS AND VIDEOS -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="consent">
                     <h3 class="agreement-section-title">12. CONSENT TO USE OF PHOTOS AND VIDEOS</h3>
                     <ol type="a" class="contract-list">
                         <li>
@@ -757,7 +764,7 @@
                 </div>
 
                 <!-- 13. LEGAL AND LIABILITY -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="legal">
                     <h3 class="agreement-section-title">13. LEGAL AND LIABILITY</h3>
                     <div data-contract-section="legal">
                         <ol type="a" class="contract-list">
@@ -767,7 +774,7 @@
                 </div>
 
                 <!-- 14. ACTS OF GOD -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="actsOfGod">
                     <h3 class="agreement-section-title">14. ACTS OF GOD</h3>
                     <div data-contract-section="actsOfGod">
                         <ol type="a" class="contract-list">
@@ -778,7 +785,7 @@
                 </div>
 
                 <!-- 15. CLIENT INDEMNIFICATION -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="indemnification">
                     <h3 class="agreement-section-title">15. CLIENT INDEMNIFICATION AND RELEASE OF LIABILITY</h3>
                     <div data-contract-section="indemnification">
                         <ol type="a" class="contract-list">
@@ -788,7 +795,7 @@
                 </div>
 
                 <!-- 16. ASSIGNABILITY -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="assignability">
                     <h3 class="agreement-section-title">16. ASSIGNABILITY</h3>
                     <div data-contract-section="assignability">
                         <ol type="a" class="contract-list">
@@ -798,7 +805,7 @@
                 </div>
 
                 <!-- 17. INDEPENDENT CONTRACTOR -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="contractor">
                     <h3 class="agreement-section-title">17. ARTIST AS INDEPENDENT CONTRACTOR</h3>
                     <div data-contract-section="contractor">
                         <ol type="a" class="contract-list">
@@ -808,7 +815,7 @@
                 </div>
 
                 <!-- 18. ENTIRE AGREEMENT -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="entireAgreement">
                     <h3 class="agreement-section-title">18. ENTIRE AGREEMENT</h3>
                     <div data-contract-section="entireAgreement">
                         <ol type="a" class="contract-list">
@@ -818,7 +825,7 @@
                 </div>
 
                 <!-- 19. MODIFICATION -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="modification">
                     <h3 class="agreement-section-title">19. MODIFICATION</h3>
                     <div data-contract-section="modification">
                         <ol type="a" class="contract-list">
@@ -828,7 +835,7 @@
                 </div>
 
                 <!-- 20. WAIVER -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="waiver">
                     <h3 class="agreement-section-title">20. WAIVER</h3>
                     <div data-contract-section="waiver">
                         <ol type="a" class="contract-list">
@@ -838,7 +845,7 @@
                 </div>
 
                 <!-- 21. GOVERNING LAW -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="governingLaw">
                     <h3 class="agreement-section-title">21. GOVERNING LAW</h3>
                     <div data-contract-section="governingLaw">
                         <ol type="a" class="contract-list">
@@ -848,7 +855,7 @@
                 </div>
 
                 <!-- 22. CONTACT INFORMATION -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="contact">
                     <h3 class="agreement-section-title">22. CONTACT INFORMATION</h3>
                     <table class="contact-info-table">
                         <thead><tr><th></th><th>ARTIST</th><th>CLIENT</th></tr></thead>
@@ -893,7 +900,7 @@
                 </div>
 
                 <!-- 23. AGREEMENT / SIGNATURES -->
-                <div class="agreement-section-block">
+                <div class="agreement-section-block" data-section-key="agreement">
                     <h3 class="agreement-section-title">23. AGREEMENT</h3>
                     <p class="agreement-text">By my signature on the original contract, I acknowledge receipt and acceptance of the terms and conditions of this agreement as outlined.</p>
 

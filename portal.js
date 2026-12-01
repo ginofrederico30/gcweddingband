@@ -1733,8 +1733,9 @@ function renderClientContract(clientId) {
   const a  = contract.admin  || {};
   const cl = contract.client || {};
 
-  // Apply any admin language overrides
+  // Apply any admin language overrides, then hide/renumber sections for this client
   applyLangOverrides(contract);
+  applySectionVisibility(contract);
 
   // Date created from when admin created the client account
   const dateCreatedText = fmtDateFromTimestamp(client.createdAt);
@@ -2210,7 +2211,97 @@ function _sectionBaseHTML(key) {
   return _CONTRACT_HTML_DEFAULTS[key] || '';
 }
 
+/* ---- Per-client section visibility ----
+   contract.hiddenSections lists section keys (data-section-key) left out of this client's
+   contract. Visible sections renumber, and "Section Na" cross-references follow. */
+const LOCKED_SECTIONS = new Set(['eventDetails', 'contact', 'agreement']);
+const _SECTION_ORIG = []; // [{ key, num, title }] captured at load, in page order
+
+function _captureSectionDefaults() {
+  document.querySelectorAll('#contract-print-area [data-section-key]').forEach(block => {
+    const h = block.querySelector('.agreement-section-title');
+    const m = h && h.textContent.trim().match(/^(\d+)\.\s*(.*)$/);
+    if (m) _SECTION_ORIG.push({ key: block.dataset.sectionKey, num: +m[1], title: m[2] });
+  });
+}
+
+function _hiddenSections(contract) {
+  return new Set((contract.hiddenSections || []).filter(k => !LOCKED_SECTIONS.has(k)));
+}
+
+/* original section number → displayed number */
+function _sectionNumberMap(contract) {
+  const hidden = _hiddenSections(contract);
+  const map = {};
+  let n = 0;
+  _SECTION_ORIG.forEach(s => { if (!hidden.has(s.key)) map[s.num] = ++n; });
+  return map;
+}
+
+/* "Section 8" for the given key, numbered as this client's contract shows it */
+function sectionRef(contract, key) {
+  const s = _SECTION_ORIG.find(x => x.key === key);
+  if (!s) return 'Section';
+  return 'Section ' + (_sectionNumberMap(contract)[s.num] || s.num);
+}
+
+function applySectionVisibility(contract) {
+  const hidden = _hiddenSections(contract);
+  const map    = _sectionNumberMap(contract);
+  _SECTION_ORIG.forEach(s => {
+    const block = document.querySelector('#contract-print-area [data-section-key="' + s.key + '"]');
+    if (!block) return;
+    block.classList.toggle('hidden', hidden.has(s.key));
+    const h = block.querySelector('.agreement-section-title');
+    if (h) h.textContent = (map[s.num] || s.num) + '. ' + s.title;
+  });
+  // Cross-references such as <em>Section 4a</em>. The original text is kept on the element,
+  // since sections without custom language are not re-rendered between clients.
+  document.querySelectorAll('#contract-print-area em').forEach(em => {
+    if (!em.dataset.origRef) {
+      const t = em.textContent.trim();
+      if (!/^Section \d+[a-z]?$/.test(t)) return;
+      em.dataset.origRef = t;
+    }
+    em.textContent = em.dataset.origRef.replace(/\d+/, d => map[d] || d);
+  });
+}
+
+function renderSectionToggles(clientId) {
+  const wrap = document.getElementById('section-toggles');
+  if (!wrap) return;
+  const contract = DB.getContract(clientId);
+  const hidden   = _hiddenSections(contract);
+  const locked   = !!contract.signedAt;
+  const hint     = document.getElementById('section-toggles-hint');
+  if (hint) hint.textContent = locked
+    ? 'This contract has been signed, so its sections can no longer be changed.'
+    : 'Uncheck a section to remove it from this client\'s contract. Later sections renumber automatically.';
+  wrap.innerHTML = _SECTION_ORIG.filter(s => !LOCKED_SECTIONS.has(s.key)).map(s => {
+    const title = s.title.charAt(0) + s.title.slice(1).toLowerCase();
+    return `<label class="scope-check-label">
+      <input type="checkbox" class="section-toggle" value="${escHtml(s.key)}"
+        ${hidden.has(s.key) ? '' : 'checked'} ${locked ? 'disabled' : ''}>
+      <span>${s.num}. ${escHtml(title)}</span>
+    </label>`;
+  }).join('');
+  wrap.querySelectorAll('.section-toggle').forEach(cb => {
+    cb.addEventListener('change', function() {
+      const c = DB.getContract(clientId);
+      if (c.signedAt) return;
+      const set = _hiddenSections(c);
+      if (this.checked) set.delete(this.value); else set.add(this.value);
+      c.hiddenSections = Array.from(set);
+      DB.setContract(clientId, c);
+      const s = _SECTION_ORIG.find(x => x.key === this.value);
+      showToast((s ? s.title.charAt(0) + s.title.slice(1).toLowerCase() : 'Section') +
+        (this.checked ? ' added to' : ' removed from') + ' the contract.');
+    });
+  });
+}
+
 function renderLangEditor(clientId) {
+  renderSectionToggles(clientId);
   const container = document.getElementById('lang-editor-sections');
   if (!container) return;
   const contract      = DB.getContract(clientId);
@@ -3404,6 +3495,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const el = document.querySelector('[data-contract-section="' + s.key + '"]');
     if (el) _CONTRACT_HTML_DEFAULTS[s.key] = el.innerHTML.trim();
   });
+  _captureSectionDefaults();
 
   bootstrap();
 
@@ -3748,13 +3840,16 @@ document.addEventListener('DOMContentLoaded', function() {
     const consent       = document.querySelector('input[name="consent"]:checked');
     const sigDate       = document.getElementById('cc-sig-date').value;
 
+    const _c      = DB.getContract(s.clientId);
+    const _hidden = _hiddenSections(_c);
+    const ref     = key => sectionRef(_c, key);
     if (!start || !end)    { showToast('Please enter the performance start and end times, or check TBD.'); return; }
     if (!venue)            { showToast('Please enter the venue / location.'); return; }
-    if (!contactName || !address || !email || !phone) { showToast('Please fill in all contact fields (Section 22).'); return; }
-    if (!paymentMethod)    { showToast('Please select a payment method (Section 5).'); return; }
-    if (!dressCode)        { showToast('Please select a dress code (Section 8).'); return; }
-    if (!consent)          { showToast('Please select a photo/video consent option (Section 12).'); return; }
-    if (isSignatureEmpty()) { showToast('Please provide your signature (Section 23).'); return; }
+    if (!contactName || !address || !email || !phone) { showToast(`Please fill in all contact fields (${ref('contact')}).`); return; }
+    if (!paymentMethod && !_hidden.has('paymentForms')) { showToast(`Please select a payment method (${ref('paymentForms')}).`); return; }
+    if (!dressCode && !_hidden.has('attire'))           { showToast(`Please select a dress code (${ref('attire')}).`); return; }
+    if (!consent && !_hidden.has('consent'))            { showToast(`Please select a photo/video consent option (${ref('consent')}).`); return; }
+    if (isSignatureEmpty()) { showToast(`Please provide your signature (${ref('agreement')}).`); return; }
 
     const blob = await new Promise(res => _sigCanvas.toBlob(res, 'image/png'));
     let sigUrl = _sigCanvas.toDataURL('image/png'); // fallback
@@ -3764,9 +3859,9 @@ document.addEventListener('DOMContentLoaded', function() {
     contract.client = {
       contactName, startTime: start, endTime: end, venue,
       address, email, phone,
-      paymentMethod: paymentMethod.value,
-      dressCode: dressCode.value,
-      consent: consent.value,
+      paymentMethod: paymentMethod && !_hidden.has('paymentForms') ? paymentMethod.value : '',
+      dressCode:     dressCode     && !_hidden.has('attire')       ? dressCode.value     : '',
+      consent:       consent       && !_hidden.has('consent')      ? consent.value       : '',
       sigDate
     };
     contract.signedAt      = Date.now();
