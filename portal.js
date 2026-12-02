@@ -1044,6 +1044,7 @@ function openClientDetail(clientId) {
   const a = contract.admin || {};
   document.getElementById('ac-client-name').value     = a.clientName    || client.name;
   document.getElementById('ac-spouse-name').value     = client.spouseName || '';
+  document.getElementById('ac-signer-name').value     = a.signerName    || '';
   document.getElementById('ac-venue-city').value      = client.venueCity  || '';
   document.getElementById('ac-event-date').value       = a.eventDate     || client.eventDate || '';
   document.getElementById('ac-performance-fee').value  = a.performanceFee ? fmtMoneyInput(a.performanceFee) : '';
@@ -1740,7 +1741,12 @@ function renderClientContract(clientId) {
   // Date created from when admin created the client account
   const dateCreatedText = fmtDateFromTimestamp(client.createdAt);
   document.getElementById('cc-date-created').textContent     = dateCreatedText;
-  document.getElementById('cc-client-name-text').textContent = a.clientName || client.name;
+  // A signer other than the couple (e.g. a parent) becomes the contracting party
+  const coupleName = [a.clientName || client.name, client.spouseName].filter(Boolean).join(' & ');
+  const signerName = (a.signerName || '').trim();
+  document.getElementById('cc-client-name-text').textContent = signerName || a.clientName || client.name;
+  document.getElementById('cc-on-behalf-text').textContent   = coupleName;
+  document.getElementById('cc-on-behalf-row').classList.toggle('hidden', !signerName);
 
   // Admin-populated fields (read-only in client view)
   document.getElementById('cc-event-date').textContent        = fmtDate(a.eventDate || client.eventDate);
@@ -1849,12 +1855,12 @@ function renderClientContract(clientId) {
     document.getElementById('cc-venue').value      = cl.venue     || '';
 
     // Pre-fill Section 22 contact inputs
-    document.getElementById('cc-contact-name').value = cl.contactName || client.name || '';
+    document.getElementById('cc-contact-name').value = cl.contactName || signerName || client.name || '';
     document.getElementById('cc-address').value      = cl.address   || '';
     document.getElementById('cc-email').value        = cl.email     || '';
     document.getElementById('cc-phone').value        = cl.phone     || '';
 
-    document.getElementById('cc-sig-client-name').textContent = a.clientName || client.name;
+    document.getElementById('cc-sig-client-name').textContent = signerName || a.clientName || client.name;
     document.getElementById('cc-sig-date').value = cl.sigDate || new Date().toISOString().slice(0,10);
 
     if (cl.dressCode) {
@@ -3635,6 +3641,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     contract.admin = {
       clientName:      document.getElementById('ac-client-name').value,
+      signerName:      document.getElementById('ac-signer-name').value.trim(),
       eventDate:       document.getElementById('ac-event-date').value,
       performanceFee:  parseMoney(document.getElementById('ac-performance-fee').value),
       transportation:  parseMoney(document.getElementById('ac-transportation').value),
