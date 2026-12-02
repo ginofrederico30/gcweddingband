@@ -923,6 +923,25 @@ function attachPlacesAutocomplete(inputId, types) {
 /* ============================================
    ADMIN DASHBOARD
    ============================================ */
+/* Add-on services shown as stamps on the dashboard (same set as the artist portal) */
+const DASH_SERVICE_STAMPS = [
+  { service: 'Jazz Cocktail Band',  label: 'Jazz Cocktail',   icon: 'fa-glass-martini-alt', cls: 'stamp-cocktail' },
+  { service: 'Live Ceremony Music', label: 'Live Ceremony',   icon: 'fa-guitar',            cls: 'stamp-ceremony' },
+  { service: 'Ceremony Duties',     label: 'Ceremony Duties', icon: 'fa-headphones',        cls: 'stamp-ceremony' },
+  { service: 'Hybrid Ceremony',     label: 'Hybrid Ceremony', icon: 'fa-music',             cls: 'stamp-ceremony' },
+  { service: 'MC for Reception',    label: 'MC',              icon: 'fa-microphone',        cls: 'stamp-mc' },
+  { service: 'DJ Services',         label: 'DJ',              icon: 'fa-compact-disc',      cls: 'stamp-mc' },
+];
+
+/* Venue, plus the city when the venue name doesn't already include it */
+function dashLocation(c) {
+  const contract = DB.getContract(c.id);
+  const venue = ((contract.client || {}).venue || '').trim();
+  const city  = (c.venueCity || '').trim();
+  if (venue && city && !venue.toLowerCase().includes(city.split(',')[0].toLowerCase())) return venue + ' · ' + city;
+  return venue || city;
+}
+
 function renderAdminDash() {
   const clients = DB.getClients();
   const statsEl = document.getElementById('admin-stats');
@@ -962,11 +981,13 @@ function renderAdminDash() {
 
   function clientRow(c, isPast) {
     const cs          = contractStatus(c.id);
-    const selCount    = countSelectedSongs(c.id);
     const clProg      = checklistProgress(c.id);
     const cScope      = (DB.getContract(c.id).admin && DB.getContract(c.id).admin.scopeOfServices) || [];
     const hasCeremony = cScope.includes('Live Ceremony Music') || cScope.includes('Ceremony Duties') || cScope.includes('Hybrid Ceremony');
     const cerProg     = hasCeremony ? ceremonyProgress(c.id) : null;
+    const stamps      = DASH_SERVICE_STAMPS.filter(st => cScope.includes(st.service))
+      .map(st => `<span class="dash-service-stamp ${st.cls}"><i class="fas ${st.icon}"></i>${st.label}</span>`).join('');
+    const location    = dashLocation(c);
     const cerCell     = hasCeremony
       ? `<div style="display:flex;align-items:center;gap:8px">
            <div class="gcp-progress-bar" style="width:80px"><div class="gcp-progress-fill" style="width:${cerProg}%"></div></div>
@@ -977,12 +998,13 @@ function renderAdminDash() {
       <tr${isPast ? ' class="past-event-row"' : ''}>
         <td>
           <div class="table-client-name">${escHtml(c.name)}</div>
+          ${location ? `<div class="table-client-location"><i class="fas fa-map-marker-alt"></i>${escHtml(location)}</div>` : ''}
           <div class="table-client-email">${escHtml(c.email)}</div>
           <div class="table-client-date-mobile">${fmtDate(c.eventDate) || '—'}</div>
         </td>
         <td>${fmtDate(c.eventDate) || '—'}</td>
         <td><span class="status-badge ${cs.cls}">${cs.label}</span></td>
-        <td><span class="status-badge ${selCount > 0 ? 'status-signed' : 'status-none'}">${selCount > 0 ? selCount + ' selected' : 'None'}</span></td>
+        <td>${stamps ? `<div class="dash-service-stamps">${stamps}</div>` : `<span style="font-size:11px;color:#bbb;font-family:var(--font-sans);font-style:italic">${cScope.length ? 'Reception only' : 'Not set'}</span>`}</td>
         <td>
           <div style="display:flex;align-items:center;gap:8px">
             <div class="gcp-progress-bar" style="width:80px"><div class="gcp-progress-fill" style="width:${clProg}%"></div></div>

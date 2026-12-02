@@ -619,6 +619,29 @@ body.is-impersonating #portal-nav { top: 40px; }
 
 /* Mobile date shown under client name (hidden on desktop) */
 .table-client-date-mobile { display: none; }
+.table-client-location { font-family: var(--font-sans); font-size: 12px; color: #777; margin-top: 2px; }
+.table-client-location i { color: #bbb; margin-right: 5px; font-size: 11px; }
+
+/* Add-on service stamps (matches the artist portal's gig cards) */
+.dash-service-stamps { display: flex; flex-wrap: wrap; gap: 5px; max-width: 260px; }
+.dash-service-stamp {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 7px;
+    border: 1.5px solid currentColor;
+    border-radius: 4px;
+    font-family: var(--font-sans);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.dash-service-stamp.stamp-cocktail { color: #8a5a14; background: #fdf6e8; }
+.dash-service-stamp.stamp-ceremony { color: #5b4a8b; background: #f4f1fa; }
+.dash-service-stamp.stamp-mc       { color: #1f5f6b; background: #ecf6f7; }
+.past-event-row .dash-service-stamp { opacity: 0.6; }
 
 .empty-state {
     text-align: center;
@@ -2912,6 +2935,7 @@ body.is-impersonating #portal-nav { top: 40px; }
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(1) { flex: 1; min-width: 0; overflow: hidden; }
     .table-client-name,
     .table-client-email,
+    .table-client-location,
     .table-client-date-mobile {
         overflow: hidden;
         text-overflow: ellipsis;
@@ -2919,7 +2943,7 @@ body.is-impersonating #portal-nav { top: 40px; }
         max-width: 100%;
     }
 
-    /* Hide: Event Date, Songs, Checklist, Ceremony */
+    /* Hide: Event Date, Services, Checklist, Ceremony */
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(2),
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(4),
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(5),
