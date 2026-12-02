@@ -188,7 +188,7 @@ function payoutCardHTML(c, p) {
   const a  = contract.admin  || {};
   const cl = contract.client || {};
   const venue = cl.venue || a.venue || '';
-  const where = [venue, c.venueCity].filter(Boolean).map(escHtml).join(' · ');
+  const where = escHtml(venue);
   const name  = c.spouseName ? c.name + ' & ' + c.spouseName : c.name;
   const hold  = isHold(c.id);
   const badge = hold
@@ -314,7 +314,7 @@ function businessCardHTML(c, b) {
   const a  = contract.admin  || {};
   const cl = contract.client || {};
   const venue = cl.venue || a.venue || '';
-  const where = [venue, c.venueCity].filter(Boolean).map(escHtml).join(' · ');
+  const where = escHtml(venue);
   const name  = c.spouseName ? c.name + ' & ' + c.spouseName : c.name;
   const hold  = isHold(c.id);
   const badge = hold

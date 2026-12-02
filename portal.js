@@ -931,13 +931,9 @@ const DASH_SERVICE_STAMPS = [
   { service: 'Hybrid Ceremony',     label: 'Hybrid Ceremony', icon: 'fa-music',             cls: 'stamp-ceremony' },
 ];
 
-/* Venue, plus the city when the venue name doesn't already include it */
+/* Venue from the contract */
 function dashLocation(c) {
-  const contract = DB.getContract(c.id);
-  const venue = ((contract.client || {}).venue || '').trim();
-  const city  = (c.venueCity || '').trim();
-  if (venue && city && !venue.toLowerCase().includes(city.split(',')[0].toLowerCase())) return venue + ' · ' + city;
-  return venue || city;
+  return (((DB.getContract(c.id).client || {}).venue) || '').trim();
 }
 
 function renderAdminDash() {
@@ -1143,7 +1139,6 @@ function openClientDetail(clientId) {
   document.getElementById('ac-client-name').value     = a.clientName    || client.name;
   document.getElementById('ac-spouse-name').value     = client.spouseName || '';
   document.getElementById('ac-signer-name').value     = a.signerName    || '';
-  document.getElementById('ac-venue-city').value      = client.venueCity  || '';
   document.getElementById('ac-event-date').value       = a.eventDate     || client.eventDate || '';
   document.getElementById('ac-performance-fee').value  = a.performanceFee ? fmtMoneyInput(a.performanceFee) : '';
   document.getElementById('ac-transportation').value   = a.transportation  ? fmtMoneyInput(a.transportation)  : '';
@@ -3770,7 +3765,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (_client) {
       if (nameVal) _client.name = nameVal;
       _client.spouseName = spouseVal;
-      _client.venueCity  = document.getElementById('ac-venue-city').value.trim();
       if (contract.admin.eventDate) _client.eventDate = contract.admin.eventDate;
       DB.setClients(_clients);
     }
