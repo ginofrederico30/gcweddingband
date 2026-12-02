@@ -219,7 +219,8 @@ function payoutCardHTML(c, p) {
 function gigContractFees(c) {
   const contract = ADB.getContract(c.id);
   const a = contract.admin || {};
-  const num = v => (typeof v === 'number' && !isNaN(v) ? v : 0);
+  // Older contracts saved fees as text ("6550" or "$6,550.00"), newer ones as numbers
+  const num = v => parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')) || 0;
   const performance = num(a.performanceFee), travel = num(a.transportation), lodging = num(a.lodging);
   const total = performance + travel + lodging;
   return { performance, travel, lodging, total, onFile: !contract.preSignedOutsidePortal && total > 0 };
