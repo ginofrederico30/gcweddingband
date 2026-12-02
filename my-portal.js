@@ -85,9 +85,9 @@ async function openMyPortal() {
       root.innerHTML = '<p class="empty-state">Could not load band members.</p>';
       return;
     }
+    // Admin lands on Good Company (the business view) unless they picked someone this visit
     if (_mp.memberId !== BUSINESS_VIEW && !_mp.members.some(m => m.id === _mp.memberId)) {
-      const first = _mp.members.find(m => m.active) || _mp.members[0];
-      _mp.memberId = first ? first.id : BUSINESS_VIEW;
+      _mp.memberId = BUSINESS_VIEW;
     }
   }
   renderMyPortal();
@@ -103,7 +103,7 @@ function renderMyPortal() {
   const isBusiness = isAdmin && _mp.memberId === BUSINESS_VIEW;
   if (isAdmin && _mp.memberId) {
     const m = _mp.members.find(x => x.id === _mp.memberId);
-    const who = isBusiness ? 'Good Company (the business)' : m.name;
+    const who = isBusiness ? 'Good Company' : m.name;
     html += `<div class="mp-viewing-banner${isBusiness ? ' mp-viewing-business' : ''}"><i class="fas ${isBusiness ? 'fa-briefcase' : 'fa-eye'}"></i> Viewing as <strong>${escHtml(who)}</strong><span>Read only</span></div>`;
   }
   if (!isBusiness && MY_PORTAL_SECTIONS.length > 1) {
@@ -283,7 +283,7 @@ async function renderBusinessSection(body) {
     <div class="page-header mp-header">
       <div>
         <span class="eyebrow-label">My Portal</span>
-        <h2>Business</h2>
+        <h2>Good Company</h2>
       </div>
       ${past.length ? `<label class="mp-past-toggle"><input type="checkbox" id="mp-show-past"${_mp.showPast ? ' checked' : ''}> Show past gigs</label>` : ''}
     </div>
@@ -353,8 +353,10 @@ function businessCardHTML(c, b) {
    ADMIN — member picker + band member accounts
    ============================================ */
 function adminBarHTML() {
-  const opts = `<option value="${BUSINESS_VIEW}"${_mp.memberId === BUSINESS_VIEW ? ' selected' : ''}>The Business</option>` + _mp.members.map(m =>
-    `<option value="${escHtml(m.id)}"${m.id === _mp.memberId ? ' selected' : ''}>${escHtml(m.name)}${m.active ? '' : ' (inactive)'}</option>`).join('');
+  const chip = (id, label, extraCls, icon) =>
+    `<button type="button" class="mp-chip${extraCls ? ' ' + extraCls : ''}${id === _mp.memberId ? ' active' : ''}" data-mp-view="${escHtml(id)}" aria-pressed="${id === _mp.memberId}">${icon || ''}${escHtml(label)}</button>`;
+  const chips = chip(BUSINESS_VIEW, 'Good Company', 'mp-chip-business', '<i class="fas fa-briefcase"></i>')
+    + _mp.members.map(m => chip(m.id, m.name, m.active ? '' : 'mp-chip-inactive')).join('');
   const status = m => !m.active
     ? '<span class="status-badge status-none">Inactive</span>'
     : m.mustChangePassword
@@ -375,7 +377,7 @@ function adminBarHTML() {
     </div>` : ''}`).join('');
   return `
     <div class="mp-admin-bar">
-      <label class="mp-picker"><span>View as</span><select id="mp-member-picker">${opts}</select></label>
+      <div class="mp-viewas"><span class="mp-viewas-label">View as</span><div class="mp-chips" role="group" aria-label="View as">${chips}</div></div>
       <button type="button" class="btn-secondary mp-manage-btn" id="mp-manage-toggle" aria-expanded="${_mp.manageOpen}">
         <i class="fas fa-users"></i> Band Members
       </button>
@@ -394,8 +396,13 @@ function adminBarHTML() {
 }
 
 function wireAdminBar(root) {
-  const picker = root.querySelector('#mp-member-picker');
-  if (picker) picker.addEventListener('change', () => { _mp.memberId = picker.value; renderMyPortal(); });
+  root.querySelectorAll('[data-mp-view]').forEach(b => b.addEventListener('click', () => {
+    if (_mp.memberId === b.dataset.mpView) return;
+    _mp.memberId = b.dataset.mpView;
+    renderMyPortal();
+  }));
+  const activeChip = root.querySelector('.mp-chip.active');
+  if (activeChip) activeChip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   const toggle = root.querySelector('#mp-manage-toggle');
   if (toggle) toggle.addEventListener('click', () => {

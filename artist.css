@@ -1104,35 +1104,57 @@
     gap: 12px;
     margin-bottom: 14px;
 }
-.mp-picker {
-    flex: 1;
+.mp-viewas {
+    flex: 1 1 auto;
     min-width: 0;
     display: flex;
     align-items: center;
     gap: 10px;
+}
+.mp-viewas-label {
+    flex-shrink: 0;
+    font-family: var(--font-sans);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #999;
+}
+.mp-chips {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 0;
+    min-width: 0;
+}
+.mp-chips::-webkit-scrollbar { display: none; }
+.mp-chip {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fff;
+    border: 1px solid #e0ddd6;
+    border-radius: 16px;
+    padding: 5px 12px;
     font-family: var(--font-sans);
     font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: #777;
+    color: #555;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background var(--ease), border-color var(--ease), color var(--ease);
 }
-.mp-picker select {
-    flex: 1;
-    min-width: 0;
-    max-width: 320px;
-    height: 40px;
-    padding: 0 12px;
-    border: 1px solid #ddd;
-    border-radius: 8px;
-    background: #fff;
-    font-family: var(--font-sans);
-    font-size: 14px;
-    letter-spacing: 0;
-    text-transform: none;
-    color: #333;
+.mp-chip:hover { border-color: #bbb; color: #333; }
+.mp-chip i { font-size: 11px; }
+.mp-chip.active { background: var(--navy); border-color: var(--navy); color: #fff; }
+.mp-chip-inactive { color: #aaa; font-style: italic; }
+@media (max-width: 600px) {
+    /* Phones: Band Members on top, chip row full width underneath */
+    .mp-admin-bar { justify-content: flex-end; }
+    .mp-viewas { flex-basis: 100%; order: 2; }
 }
-.mp-picker select:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(21,49,71,0.08); }
 .mp-manage-btn { padding: 8px 16px; }
 
 .mp-manage {
