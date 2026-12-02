@@ -198,6 +198,8 @@ body.is-impersonating #portal-nav { top: 40px; }
     transition: background var(--ease), border-color var(--ease);
 }
 
+.pnav-logout { display: inline-flex; align-items: center; gap: 6px; }
+.pnav-logout, .pnav-artist-link { white-space: nowrap; }
 .pnav-logout:hover {
     background: rgba(255,255,255,0.1);
     border-color: rgba(255,255,255,0.6);
@@ -619,6 +621,9 @@ body.is-impersonating #portal-nav { top: 40px; }
 
 /* Mobile date shown under client name (hidden on desktop) */
 .table-client-date-mobile { display: none; }
+.table-client-stamps-mobile { display: none; }
+.data-table tbody tr.client-row { cursor: pointer; }
+.data-table tbody tr.client-row:hover td { background: #faf9f6; }
 .table-client-location { font-family: var(--font-sans); font-size: 12px; color: #777; margin-top: 2px; }
 .table-client-location i { color: #bbb; margin-right: 5px; font-size: 11px; }
 
@@ -2885,6 +2890,23 @@ body.is-impersonating #portal-nav { top: 40px; }
     .pnav-logo { width: 30px; height: 30px; }
     .pnav-user { display: none; }
 
+    /* Nav actions: compact icon-over-label tabs instead of wrapping pills */
+    .pnav-right { gap: 2px; }
+    .pnav-artist-link,
+    .pnav-logout {
+        flex-direction: column;
+        gap: 4px;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-size: 9px;
+        letter-spacing: 1px;
+        line-height: 1;
+        color: rgba(255,255,255,0.8);
+    }
+    .pnav-artist-link i,
+    .pnav-logout i { font-size: 15px; }
+
     .contract-grid { grid-template-columns: 1fr; }
     .agreement-body { padding: 24px 20px 36px; }
     .contract-doc-header { padding: 24px 20px; }
@@ -2946,7 +2968,13 @@ body.is-impersonating #portal-nav { top: 40px; }
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(2),
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(4),
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(5),
-    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(6) { display: none; }
+    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(6),
+    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(7) { display: none; }
+
+    /* Phone tile: name, date, cocktail/ceremony stamps + contract status. The whole tile opens the client. */
+    .data-table tbody tr.client-row .table-client-email,
+    .data-table tbody tr.client-row .table-client-location { display: none; }
+    .table-client-stamps-mobile { display: flex; margin-top: 7px; max-width: none; }
 
     /* Contract badge + View button stay, don't grow */
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(3),

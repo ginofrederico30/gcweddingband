@@ -993,12 +993,13 @@ function renderAdminDash() {
          </div>`
       : `<span style="font-size:11px;color:#bbb;font-family:var(--font-sans);font-style:italic">N/A</span>`;
     return `
-      <tr${isPast ? ' class="past-event-row"' : ''}>
+      <tr class="client-row${isPast ? ' past-event-row' : ''}" onclick="openClientDetail('${c.id}')">
         <td>
           <div class="table-client-name">${escHtml(c.name)}</div>
           ${location ? `<div class="table-client-location"><i class="fas fa-map-marker-alt"></i>${escHtml(location)}</div>` : ''}
           <div class="table-client-email">${escHtml(c.email)}</div>
           <div class="table-client-date-mobile">${fmtDate(c.eventDate) || '—'}</div>
+          ${stamps ? `<div class="dash-service-stamps table-client-stamps-mobile">${stamps}</div>` : ''}
         </td>
         <td>${fmtDate(c.eventDate) || '—'}</td>
         <td><span class="status-badge ${cs.cls}">${cs.label}</span></td>
@@ -1010,7 +1011,7 @@ function renderAdminDash() {
           </div>
         </td>
         <td>${cerCell}</td>
-        <td><button class="table-action-btn" onclick="openClientDetail('${c.id}')">View <i class="fas fa-chevron-right"></i></button></td>
+        <td><button class="table-action-btn" onclick="event.stopPropagation(); openClientDetail('${c.id}')">View <i class="fas fa-chevron-right"></i></button></td>
       </tr>`;
   }
 
