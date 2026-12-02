@@ -623,6 +623,8 @@ body.is-impersonating #portal-nav { top: 40px; }
 .table-client-date-mobile { display: none; }
 .table-client-stamps-mobile { display: none; }
 .data-table tbody tr.client-row { cursor: pointer; }
+.data-table td.nowrap-cell { white-space: nowrap; }
+.data-table td.nowrap-cell .status-badge { white-space: nowrap; }
 .data-table tbody tr.client-row:hover td { background: #faf9f6; }
 .table-client-location { font-family: var(--font-sans); font-size: 12px; color: #777; margin-top: 2px; }
 .table-client-location i { color: #bbb; margin-right: 5px; font-size: 11px; }
@@ -2968,17 +2970,15 @@ body.is-impersonating #portal-nav { top: 40px; }
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(2),
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(4),
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(5),
-    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(6),
-    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(7) { display: none; }
+    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(6) { display: none; }
 
     /* Phone tile: name, date, cocktail/ceremony stamps + contract status. The whole tile opens the client. */
     .data-table tbody tr.client-row .table-client-email,
     .data-table tbody tr.client-row .table-client-location { display: none; }
     .table-client-stamps-mobile { display: flex; margin-top: 7px; max-width: none; }
 
-    /* Contract badge + View button stay, don't grow */
-    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(3),
-    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(7) { flex-shrink: 0; }
+    /* Contract badge stays, doesn't grow */
+    .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(3) { flex-shrink: 0; }
 
     /* Show date under client name on mobile */
     .table-client-date-mobile {

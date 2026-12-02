@@ -1001,8 +1001,8 @@ function renderAdminDash() {
           <div class="table-client-date-mobile">${fmtDate(c.eventDate) || '—'}</div>
           ${stamps ? `<div class="dash-service-stamps table-client-stamps-mobile">${stamps}</div>` : ''}
         </td>
-        <td>${fmtDate(c.eventDate) || '—'}</td>
-        <td><span class="status-badge ${cs.cls}">${cs.label}</span></td>
+        <td class="nowrap-cell">${fmtDate(c.eventDate) || '—'}</td>
+        <td class="nowrap-cell"><span class="status-badge ${cs.cls}">${cs.label}</span></td>
         <td>${stamps ? `<div class="dash-service-stamps">${stamps}</div>` : '<span style="font-size:11px;color:#bbb;font-family:var(--font-sans);font-style:italic">N/A</span>'}</td>
         <td>
           <div style="display:flex;align-items:center;gap:8px">
@@ -1011,7 +1011,6 @@ function renderAdminDash() {
           </div>
         </td>
         <td>${cerCell}</td>
-        <td><button class="table-action-btn" onclick="event.stopPropagation(); openClientDetail('${c.id}')">View <i class="fas fa-chevron-right"></i></button></td>
       </tr>`;
   }
 
@@ -1025,13 +1024,13 @@ function renderAdminDash() {
 
   let html = '';
   Object.keys(byYear).sort().forEach(year => {
-    html += `<tr class="year-header-row"><td colspan="7">${year === 'TBD' ? 'Date TBD' : year}</td></tr>`;
+    html += `<tr class="year-header-row"><td colspan="6">${year === 'TBD' ? 'Date TBD' : year}</td></tr>`;
     html += byYear[year].map(c => clientRow(c)).join('');
   });
 
   // Past events section (most recent first)
   if (past.length) {
-    html += `<tr class="past-divider-row"><td colspan="7"><i class="fas fa-history"></i>&nbsp; Past Events</td></tr>`;
+    html += `<tr class="past-divider-row"><td colspan="6"><i class="fas fa-history"></i>&nbsp; Past Events</td></tr>`;
     html += past.map(c => clientRow(c, true)).join('');
   }
 
