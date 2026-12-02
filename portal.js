@@ -923,14 +923,12 @@ function attachPlacesAutocomplete(inputId, types) {
 /* ============================================
    ADMIN DASHBOARD
    ============================================ */
-/* Add-on services shown as stamps on the dashboard (same set as the artist portal) */
+/* Cocktail hour and ceremony type, shown as stamps on the dashboard (same set as the artist portal) */
 const DASH_SERVICE_STAMPS = [
   { service: 'Jazz Cocktail Band',  label: 'Jazz Cocktail',   icon: 'fa-glass-martini-alt', cls: 'stamp-cocktail' },
   { service: 'Live Ceremony Music', label: 'Live Ceremony',   icon: 'fa-guitar',            cls: 'stamp-ceremony' },
   { service: 'Ceremony Duties',     label: 'Ceremony Duties', icon: 'fa-headphones',        cls: 'stamp-ceremony' },
   { service: 'Hybrid Ceremony',     label: 'Hybrid Ceremony', icon: 'fa-music',             cls: 'stamp-ceremony' },
-  { service: 'MC for Reception',    label: 'MC',              icon: 'fa-microphone',        cls: 'stamp-mc' },
-  { service: 'DJ Services',         label: 'DJ',              icon: 'fa-compact-disc',      cls: 'stamp-mc' },
 ];
 
 /* Venue, plus the city when the venue name doesn't already include it */
@@ -1004,7 +1002,7 @@ function renderAdminDash() {
         </td>
         <td>${fmtDate(c.eventDate) || '—'}</td>
         <td><span class="status-badge ${cs.cls}">${cs.label}</span></td>
-        <td>${stamps ? `<div class="dash-service-stamps">${stamps}</div>` : `<span style="font-size:11px;color:#bbb;font-family:var(--font-sans);font-style:italic">${cScope.length ? 'Reception only' : 'Not set'}</span>`}</td>
+        <td>${stamps ? `<div class="dash-service-stamps">${stamps}</div>` : '<span style="font-size:11px;color:#bbb;font-family:var(--font-sans);font-style:italic">N/A</span>'}</td>
         <td>
           <div style="display:flex;align-items:center;gap:8px">
             <div class="gcp-progress-bar" style="width:80px"><div class="gcp-progress-fill" style="width:${clProg}%"></div></div>
