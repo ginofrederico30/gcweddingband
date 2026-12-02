@@ -55,7 +55,11 @@ function suggestTempPassword() {
   return words[Math.floor(Math.random() * words.length)] + (1000 + Math.floor(Math.random() * 9000));
 }
 
+/* Admin's "View as" value for the business-wide earnings view */
+const BUSINESS_VIEW = '__business';
+
 function fmtPayout(n) {
+  if (n < 0) return '-' + fmtPayout(-n);
   return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 }
 
@@ -81,9 +85,9 @@ async function openMyPortal() {
       root.innerHTML = '<p class="empty-state">Could not load band members.</p>';
       return;
     }
-    if (!_mp.members.some(m => m.id === _mp.memberId)) {
+    if (_mp.memberId !== BUSINESS_VIEW && !_mp.members.some(m => m.id === _mp.memberId)) {
       const first = _mp.members.find(m => m.active) || _mp.members[0];
-      _mp.memberId = first ? first.id : null;
+      _mp.memberId = first ? first.id : BUSINESS_VIEW;
     }
   }
   renderMyPortal();
@@ -96,11 +100,13 @@ function renderMyPortal() {
 
   let html = '';
   if (isAdmin) html += adminBarHTML();
+  const isBusiness = isAdmin && _mp.memberId === BUSINESS_VIEW;
   if (isAdmin && _mp.memberId) {
     const m = _mp.members.find(x => x.id === _mp.memberId);
-    html += `<div class="mp-viewing-banner"><i class="fas fa-eye"></i> Viewing as <strong>${escHtml(m.name)}</strong><span>Read only</span></div>`;
+    const who = isBusiness ? 'Good Company (the business)' : m.name;
+    html += `<div class="mp-viewing-banner${isBusiness ? ' mp-viewing-business' : ''}"><i class="fas ${isBusiness ? 'fa-briefcase' : 'fa-eye'}"></i> Viewing as <strong>${escHtml(who)}</strong><span>Read only</span></div>`;
   }
-  if (MY_PORTAL_SECTIONS.length > 1) {
+  if (!isBusiness && MY_PORTAL_SECTIONS.length > 1) {
     html += '<div class="mp-subnav">' + MY_PORTAL_SECTIONS.map(s =>
       `<button type="button" class="mp-subnav-btn${s.id === section.id ? ' active' : ''}" data-mp-section="${s.id}">${s.label}</button>`
     ).join('') + '</div>';
@@ -119,7 +125,8 @@ function renderMyPortal() {
     body.innerHTML = '<p class="empty-state">No band members yet. Add one under Band Members.</p>';
     return;
   }
-  section.render(body);
+  if (isBusiness) renderBusinessSection(body);
+  else section.render(body);
 }
 
 /* ============================================
@@ -205,10 +212,132 @@ function payoutCardHTML(c, p) {
 }
 
 /* ============================================
+   BUSINESS (admin only)
+   Per gig: contract fees (from the contract record) minus every member's payout row.
+   Contracts signed outside the portal have no fees on file and are left out of totals.
+   ============================================ */
+function gigContractFees(c) {
+  const contract = ADB.getContract(c.id);
+  const a = contract.admin || {};
+  const num = v => (typeof v === 'number' && !isNaN(v) ? v : 0);
+  const performance = num(a.performanceFee), travel = num(a.transportation), lodging = num(a.lodging);
+  const total = performance + travel + lodging;
+  return { performance, travel, lodging, total, onFile: !contract.preSignedOutsidePortal && total > 0 };
+}
+
+async function renderBusinessSection(body) {
+  const _d    = new Date();
+  const today = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,'0')}-${String(_d.getDate()).padStart(2,'0')}`;
+  body.innerHTML = '<p class="empty-state">Loading…</p>';
+  const clients = ADB.getClients();
+
+  // Band payout total per gig, across every member (inactive ones too, if they were on the gig)
+  const band = {};
+  clients.forEach(c => { band[c.id] = { total: 0, travel: 0, players: 0 }; });
+  try {
+    const all = await Promise.all(_mp.members.map(m => MDB.getPayoutDocs(m.id)));
+    all.forEach(docs => Object.keys(docs).forEach(gigId => {
+      const d = docs[gigId];
+      if (!band[gigId] || d.included === false) return;
+      const amt = PAYOUT_PARTS.reduce((sum, [k]) => sum + (typeof d[k] === 'number' ? d[k] : 0), 0);
+      band[gigId].total  += amt;
+      band[gigId].travel += typeof d.travel === 'number' ? d.travel : 0;
+      if (amt > 0) band[gigId].players += 1;
+    }));
+  } catch (e) {
+    console.error('Business payout load error:', e);
+    body.innerHTML = '<p class="empty-state">Could not load payouts.</p>';
+    return;
+  }
+  if (_mp.memberId !== BUSINESS_VIEW) return;   // admin switched views while loading
+
+  const upcoming = clients.filter(c => !c.eventDate || c.eventDate >= today)
+    .sort((a,b) => (a.eventDate||'9999').localeCompare(b.eventDate||'9999'));
+  const past     = clients.filter(c => c.eventDate && c.eventDate < today)
+    .sort((a,b) => b.eventDate.localeCompare(a.eventDate));
+  const shown    = _mp.showPast ? upcoming.concat(past) : upcoming;
+
+  const counted  = shown.filter(c => gigContractFees(c).onFile);
+  const revenue  = counted.reduce((sum, c) => sum + gigContractFees(c).total, 0);
+  const paid     = counted.reduce((sum, c) => sum + band[c.id].total, 0);
+  const keeps    = revenue - paid;
+  const missing  = shown.length - counted.length;
+  const pct      = revenue > 0 ? ` (${(keeps / revenue * 100).toFixed(1)}%)` : '';
+
+  body.innerHTML = `
+    <div class="page-header mp-header">
+      <div>
+        <span class="eyebrow-label">My Portal</span>
+        <h2>Business</h2>
+      </div>
+      ${past.length ? `<label class="mp-past-toggle"><input type="checkbox" id="mp-show-past"${_mp.showPast ? ' checked' : ''}> Show past gigs</label>` : ''}
+    </div>
+    <div class="mp-total-card mp-biz-totals">
+      <div class="mp-biz-stat">
+        <div class="mp-total-label">Contract revenue</div>
+        <div class="mp-biz-amount">${fmtPayout(revenue)}</div>
+      </div>
+      <div class="mp-biz-stat">
+        <div class="mp-total-label">Band payouts</div>
+        <div class="mp-biz-amount">${fmtPayout(paid)}</div>
+      </div>
+      <div class="mp-biz-stat mp-biz-keeps">
+        <div class="mp-total-label">Business keeps${pct}</div>
+        <div class="mp-total-amount">${fmtPayout(keeps)}</div>
+      </div>
+      <div class="mp-total-sub mp-biz-sub">${counted.length} gig${counted.length === 1 ? '' : 's'}${_mp.showPast ? ', including past' : ' upcoming'}${missing ? ` · ${missing} without fees on file not counted` : ''}</div>
+    </div>
+    ${upcoming.length ? upcoming.map(c => businessCardHTML(c, band[c.id])).join('') : '<p class="empty-state">No upcoming gigs.</p>'}
+    ${_mp.showPast && past.length ? `<div class="artist-past-divider"><span>Past Gigs</span></div>${past.map(c => businessCardHTML(c, band[c.id])).join('')}` : ''}`;
+
+  const pastCb = document.getElementById('mp-show-past');
+  if (pastCb) pastCb.addEventListener('change', () => { _mp.showPast = pastCb.checked; renderBusinessSection(body); });
+}
+
+function businessCardHTML(c, b) {
+  const contract = ADB.getContract(c.id);
+  const a  = contract.admin  || {};
+  const cl = contract.client || {};
+  const venue = cl.venue || a.venue || '';
+  const where = [venue, c.venueCity].filter(Boolean).map(escHtml).join(' · ');
+  const name  = c.spouseName ? c.name + ' & ' + c.spouseName : c.name;
+  const hold  = isHold(c.id);
+  const badge = hold
+    ? `<span class="status-badge status-hold" title="${HOLD_TITLE}"><i class="fas fa-hourglass-half"></i> Hold</span>`
+    : '<span class="status-badge status-signed">Booked</span>';
+  const f = gigContractFees(c);
+  const keeps = f.total - b.total;
+  const row = (label, val, cls) => `<div class="mp-pay-row${cls ? ' ' + cls : ''}"><dt>${label}</dt><dd>${val}</dd></div>`;
+  const pay = f.onFile ? `
+      <dl class="mp-pay">
+        ${row('Performance', fmtPayout(f.performance))}
+        ${row('Travel', fmtPayout(f.travel))}
+        ${row('Lodging', fmtPayout(f.lodging))}
+        ${row('Contract', fmtPayout(f.total))}
+        ${row('Band' + (b.players ? ` (${b.players})` : ''), b.total ? '-' + fmtPayout(b.total) : '$0' + ' <span class="mp-not-set">Not set yet</span>')}
+        ${row('Business keeps', fmtPayout(keeps), 'mp-pay-total' + (keeps < 0 ? ' mp-pay-negative' : ''))}
+      </dl>` : `
+      <dl class="mp-pay mp-pay-nofees">
+        ${row('Band' + (b.players ? ` (${b.players})` : ''), fmtPayout(b.total))}
+        ${row('Business keeps', '<span class="mp-not-set">Fees not on file</span>', 'mp-pay-total')}
+      </dl>`;
+  return `
+    <div class="mp-gig${hold ? ' mp-gig-hold' : ''}">
+      <div class="mp-gig-top">
+        <span class="mp-gig-date"><i class="fas fa-calendar-alt"></i>${fmtDateShort(a.eventDate || c.eventDate)}</span>
+        ${badge}
+      </div>
+      <div class="mp-gig-name">${escHtml(name)}</div>
+      ${where ? `<div class="mp-gig-where"><i class="fas fa-map-marker-alt"></i>${where}</div>` : ''}
+      ${pay}
+    </div>`;
+}
+
+/* ============================================
    ADMIN — member picker + band member accounts
    ============================================ */
 function adminBarHTML() {
-  const opts = _mp.members.map(m =>
+  const opts = `<option value="${BUSINESS_VIEW}"${_mp.memberId === BUSINESS_VIEW ? ' selected' : ''}>The Business</option>` + _mp.members.map(m =>
     `<option value="${escHtml(m.id)}"${m.id === _mp.memberId ? ' selected' : ''}>${escHtml(m.name)}${m.active ? '' : ' (inactive)'}</option>`).join('');
   const status = m => !m.active
     ? '<span class="status-badge status-none">Inactive</span>'
@@ -230,7 +359,7 @@ function adminBarHTML() {
     </div>` : ''}`).join('');
   return `
     <div class="mp-admin-bar">
-      ${_mp.members.length ? `<label class="mp-picker"><span>View as</span><select id="mp-member-picker">${opts}</select></label>` : ''}
+      <label class="mp-picker"><span>View as</span><select id="mp-member-picker">${opts}</select></label>
       <button type="button" class="btn-secondary mp-manage-btn" id="mp-manage-toggle" aria-expanded="${_mp.manageOpen}">
         <i class="fas fa-users"></i> Band Members
       </button>

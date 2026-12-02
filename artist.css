@@ -1309,6 +1309,14 @@
 .mp-pay-row dd { margin: 0; font-family: var(--font-sans); font-size: 15px; color: #333; }
 .mp-pay-total dt { color: var(--navy); }
 .mp-pay-total dd { font-weight: 700; color: var(--navy); }
+.mp-viewing-business { background: var(--navy); }
+.mp-biz-totals { flex-wrap: wrap; align-items: flex-end; }
+.mp-biz-stat { flex: 1 1 140px; }
+.mp-biz-amount { font-family: var(--font-serif); font-size: 22px; letter-spacing: 1px; margin-top: 4px; opacity: 0.85; }
+.mp-biz-keeps .mp-total-amount { margin-top: 4px; }
+.mp-biz-sub { flex-basis: 100%; }
+.mp-pay-nofees { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.mp-pay-negative dd { color: #b3261e; }
 .mp-not-set {
     display: inline-block;
     margin-left: 6px;
