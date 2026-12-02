@@ -621,7 +621,7 @@ body.is-impersonating #portal-nav { top: 40px; }
 
 /* Mobile date shown under client name (hidden on desktop) */
 .table-client-date-mobile { display: none; }
-.table-client-stamps-mobile { display: none; }
+.dash-service-stamps.table-client-stamps-mobile { display: none; }
 .data-table tbody tr.client-row { cursor: pointer; }
 .data-table td.nowrap-cell { white-space: nowrap; }
 .data-table td.nowrap-cell .status-badge { white-space: nowrap; }
@@ -2975,7 +2975,7 @@ body.is-impersonating #portal-nav { top: 40px; }
     /* Phone tile: name, date, cocktail/ceremony stamps + contract status. The whole tile opens the client. */
     .data-table tbody tr.client-row .table-client-email,
     .data-table tbody tr.client-row .table-client-location { display: none; }
-    .table-client-stamps-mobile { display: flex; margin-top: 7px; max-width: none; }
+    .dash-service-stamps.table-client-stamps-mobile { display: flex; margin-top: 7px; max-width: none; }
 
     /* Contract badge stays, doesn't grow */
     .data-table tbody tr:not(.year-header-row):not(.past-divider-row) td:nth-child(3) { flex-shrink: 0; }
