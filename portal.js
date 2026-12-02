@@ -644,8 +644,9 @@ function calcContractTotals() {
    ============================================ */
 const PAYOUT_KEYS   = ['reception', 'mc', 'cocktail', 'ceremony', 'travel'];
 const PAYOUT_LABELS = { reception: 'Reception', mc: 'MC', cocktail: 'Cocktail', ceremony: 'Ceremony', travel: 'Travel' };
-let _payoutRows = [];   // [{ id, name, active, included, vals: { reception: number|null, ... } }]
+let _payoutRows = [];   // [{ id, name, active, included, sub, vals: { reception: number|null, ... } }]
 let _payoutGigId = null;
+let _subNameSuggestions = [];   // names of subs used on any gig, for the name field's suggestions
 
 /* Blank cell = not entered (null); a typed 0 is a real $0 */
 function parsePayoutCell(v) {
@@ -657,6 +658,12 @@ function parsePayoutCell(v) {
 function fmtPayoutCell(n) { return n === null || n === undefined ? '' : fmtMoney(n); }
 function fmtUSD(n) { return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 
+function subPayoutRow(s) {
+  const vals = {};
+  PAYOUT_KEYS.forEach(k => { vals[k] = s && typeof s[k] === 'number' ? s[k] : null; });
+  return { id: null, name: (s && s.name) || '', active: true, included: true, sub: true, vals };
+}
+
 async function renderPayoutsCard(clientId) {
   _payoutGigId = clientId;
   _payoutRows  = [];
@@ -667,10 +674,14 @@ async function renderPayoutsCard(clientId) {
   document.getElementById('payouts-breakdown').innerHTML = '';
   statusEl.textContent = '';
 
-  let members, docs;
+  let members, docs, subs, allSubs;
   try {
     members = await MDB.listMembers();
-    docs    = await MDB.getGigPayouts(clientId, members.map(m => m.id));
+    [docs, subs, allSubs] = await Promise.all([
+      MDB.getGigPayouts(clientId, members.map(m => m.id)),
+      MDB.getGigSubs(clientId),
+      MDB.getAllSubs()
+    ]);
   } catch (e) {
     console.error('Payouts load error:', e);
     if (_payoutGigId === clientId) wrap.innerHTML = '<p class="payouts-empty">Could not load band payouts.</p>';
@@ -678,38 +689,54 @@ async function renderPayoutsCard(clientId) {
   }
   if (_payoutGigId !== clientId) return;   // admin opened another client meanwhile
 
-  // Active members, plus deactivated members who were on this gig
+  // Active members, plus deactivated members who were on this gig, then this gig's subs
   _payoutRows = members.filter(m => m.active || docs[m.id]).map(m => {
     const d = docs[m.id] || {};
     const vals = {};
     PAYOUT_KEYS.forEach(k => { vals[k] = typeof d[k] === 'number' ? d[k] : null; });
-    return { id: m.id, name: m.name, active: m.active, included: docs[m.id] ? d.included !== false : true, vals };
-  });
-  const saved = Object.keys(docs).length > 0;
+    return { id: m.id, name: m.name, active: m.active, included: docs[m.id] ? d.included !== false : true, sub: false, vals };
+  }).concat((subs || []).map(subPayoutRow));
+  _subNameSuggestions = [...new Set(Object.values(allSubs).flat().map(x => (x.name || '').trim()).filter(Boolean))].sort();
+
+  const saved = Object.keys(docs).length > 0 || subs !== null;
   statusEl.textContent = saved ? 'Saved' : 'Not set';
   statusEl.className   = 'status-badge ' + (saved ? 'status-signed' : 'status-none');
+  drawPayoutTable();
+}
+
+function drawPayoutTable(focusSubIndex) {
+  const wrap = document.getElementById('payouts-table-wrap');
+  const addBtn = '<button type="button" class="btn-ghost po-add-sub" id="po-add-sub"><i class="fas fa-user-plus"></i> Add substitute</button>';
+  const datalist = `<datalist id="po-sub-names">${_subNameSuggestions.map(n => `<option value="${escHtml(n)}">`).join('')}</datalist>`;
 
   if (!_payoutRows.length) {
-    wrap.innerHTML = '<p class="payouts-empty">No band members yet. Add them from My Portal → Band Members.</p>';
-    updatePayoutTotals();
-    return;
+    wrap.innerHTML = '<p class="payouts-empty">No band members yet. Add them from My Portal → Band Members.</p>' + addBtn;
+  } else {
+    const head = '<tr><th class="po-member-col">Member</th>' + PAYOUT_KEYS.map(k => `<th>${PAYOUT_LABELS[k]}</th>`).join('') + '<th>Total</th></tr>';
+    const nameCell = (r, i) => r.sub
+      ? `<td class="po-member-col">
+          <div class="po-sub-name">
+            <button type="button" class="po-sub-remove" data-po-remove="${i}" title="Remove substitute" aria-label="Remove substitute"><i class="fas fa-times"></i></button>
+            <input type="text" class="po-cell po-name-cell" data-po-name="${i}" value="${escHtml(r.name)}" placeholder="Substitute name" list="po-sub-names" aria-label="Substitute name">
+            <em class="po-inactive">sub</em>
+          </div>
+        </td>`
+      : `<td class="po-member-col">
+          <label class="po-include" title="Include on this gig">
+            <input type="checkbox" data-po-include="${i}"${r.included ? ' checked' : ''}>
+            <span>${escHtml(r.name)}${r.active ? '' : ' <em class="po-inactive">inactive</em>'}</span>
+          </label>
+        </td>`;
+    const body = _payoutRows.map((r, i) => `
+      <tr data-po-row="${i}" class="${r.included ? '' : 'po-excluded'}${r.sub ? ' po-sub-row' : ''}">
+        ${nameCell(r, i)}
+        ${PAYOUT_KEYS.map(k => `<td><input type="text" inputmode="decimal" class="po-cell" data-po-cell="${i}" data-po-key="${k}"
+            value="${escHtml(fmtPayoutCell(r.vals[k]))}" placeholder="—" aria-label="${escHtml(r.name || 'Substitute')} ${PAYOUT_LABELS[k]}"${r.included ? '' : ' disabled'}></td>`).join('')}
+        <td class="po-total" data-po-row-total="${i}"></td>
+      </tr>`).join('');
+    const foot = '<tr><th class="po-member-col">Total</th>' + PAYOUT_KEYS.map(k => `<td data-po-col-total="${k}"></td>`).join('') + '<td class="po-total" data-po-grand></td></tr>';
+    wrap.innerHTML = `<table class="payouts-table"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>` + addBtn + datalist;
   }
-
-  const head = '<tr><th class="po-member-col">Member</th>' + PAYOUT_KEYS.map(k => `<th>${PAYOUT_LABELS[k]}</th>`).join('') + '<th>Total</th></tr>';
-  const body = _payoutRows.map((r, i) => `
-    <tr data-po-row="${i}" class="${r.included ? '' : 'po-excluded'}">
-      <td class="po-member-col">
-        <label class="po-include" title="Include on this gig">
-          <input type="checkbox" data-po-include="${i}"${r.included ? ' checked' : ''}>
-          <span>${escHtml(r.name)}${r.active ? '' : ' <em class="po-inactive">inactive</em>'}</span>
-        </label>
-      </td>
-      ${PAYOUT_KEYS.map(k => `<td><input type="text" inputmode="decimal" class="po-cell" data-po-cell="${i}" data-po-key="${k}"
-          value="${escHtml(fmtPayoutCell(r.vals[k]))}" placeholder="—" aria-label="${escHtml(r.name)} ${PAYOUT_LABELS[k]}"${r.included ? '' : ' disabled'}></td>`).join('')}
-      <td class="po-total" data-po-row-total="${i}"></td>
-    </tr>`).join('');
-  const foot = '<tr><th class="po-member-col">Total</th>' + PAYOUT_KEYS.map(k => `<td data-po-col-total="${k}"></td>`).join('') + '<td class="po-total" data-po-grand></td></tr>';
-  wrap.innerHTML = `<table class="payouts-table"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>`;
 
   wrap.querySelectorAll('[data-po-cell]').forEach(inp => {
     const row = _payoutRows[+inp.dataset.poCell];
@@ -737,6 +764,28 @@ async function renderPayoutsCard(clientId) {
       updatePayoutTotals();
     });
   });
+  wrap.querySelectorAll('[data-po-name]').forEach(inp => {
+    inp.addEventListener('input', function() {
+      _payoutRows[+this.dataset.poName].name = this.value;
+      markPayoutsDirty();
+    });
+  });
+  wrap.querySelectorAll('[data-po-remove]').forEach(btn => {
+    btn.addEventListener('click', function() {
+      _payoutRows.splice(+this.dataset.poRemove, 1);
+      markPayoutsDirty();
+      drawPayoutTable();
+    });
+  });
+  document.getElementById('po-add-sub').addEventListener('click', () => {
+    _payoutRows.push(subPayoutRow(null));
+    markPayoutsDirty();
+    drawPayoutTable(_payoutRows.length - 1);
+  });
+  if (focusSubIndex !== undefined) {
+    const nameInp = wrap.querySelector(`[data-po-name="${focusSubIndex}"]`);
+    if (nameInp) nameInp.focus();
+  }
   updatePayoutTotals();
 }
 
@@ -807,16 +856,24 @@ function updatePayoutTotals() {
 
 async function savePayouts() {
   const gigId = _payoutGigId;
-  if (!gigId || !_payoutRows.length) return;
+  if (!gigId) return;
+  // A sub with amounts needs a name; a sub row left completely blank is dropped
+  const subRows = _payoutRows.filter(r => r.sub && (r.name.trim() || PAYOUT_KEYS.some(k => r.vals[k] !== null)));
+  if (subRows.some(r => !r.name.trim())) { showToast('Give each substitute a name before saving.'); return; }
   const btn = document.getElementById('btn-save-payouts');
   btn.disabled = true;
   const rows = {};
-  _payoutRows.forEach(r => {
+  _payoutRows.filter(r => !r.sub).forEach(r => {
     rows[r.id] = { included: r.included, memberName: r.name };
     PAYOUT_KEYS.forEach(k => { rows[r.id][k] = r.vals[k]; });
   });
+  const subs = subRows.map(r => {
+    const o = { name: r.name.trim() };
+    PAYOUT_KEYS.forEach(k => { o[k] = r.vals[k]; });
+    return o;
+  });
   try {
-    await MDB.saveGigPayouts(gigId, rows);
+    await MDB.saveGigPayouts(gigId, rows, subs);
     if (_payoutGigId !== gigId) return;
     const statusEl = document.getElementById('payouts-status');
     statusEl.textContent = 'Saved';

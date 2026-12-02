@@ -3639,6 +3639,12 @@ body.is-impersonating #portal-nav { top: 40px; }
 }
 .po-cell:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(21,49,71,0.08); }
 .po-cell::placeholder { color: #ccc; }
+.po-sub-name { display: flex; align-items: center; gap: 6px; }
+.po-sub-name .po-name-cell { text-align: left; min-width: 110px; }
+.po-sub-name .po-inactive { margin-left: 0; }
+.po-sub-remove { background: none; border: none; color: #bbb; cursor: pointer; padding: 2px 4px; font-size: 12px; flex-shrink: 0; }
+.po-sub-remove:hover { color: #b91c1c; }
+.po-add-sub { margin-top: 10px; font-size: 13px; }
 .po-excluded .po-include span { color: #aaa; text-decoration: line-through; }
 .po-excluded .po-cell { background: #f7f6f3; border-color: #eee; }
 .po-total { font-weight: 700; color: var(--navy); white-space: nowrap; padding-left: 10px !important; }

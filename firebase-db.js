@@ -276,6 +276,8 @@ const ADB = {
    Payouts live at payouts/{memberId}/gigs/{clientId}.
    Firestore rules limit members to their own docs.
    ============================================ */
+const SUBS_PAYOUT_ID = '_subs';
+
 const MDB = {
   async getMember(uid) {
     const snap = await _db.doc('members/' + uid).get();
@@ -324,13 +326,30 @@ const MDB = {
 
   /* Admin: save every row of a gig's payout table in one batch. Writes payouts only —
      never the contract. rows: { [memberId]: { included, reception, mc, cocktail, ceremony, travel } } */
-  saveGigPayouts(gigId, rows) {
+  saveGigPayouts(gigId, rows, subs) {
     const batch = _db.batch();
     const now = firebase.firestore.FieldValue.serverTimestamp();
     Object.entries(rows).forEach(([memberId, row]) => {
       batch.set(_db.doc('payouts/' + memberId + '/gigs/' + gigId), { ...row, updatedAt: now });
     });
+    if (subs) batch.set(_db.doc('payouts/' + SUBS_PAYOUT_ID + '/gigs/' + gigId), { subs, updatedAt: now });
     return batch.commit();
+  },
+
+  /* Substitutes (no login, no My Portal) live in one admin-only doc per gig:
+     payouts/_subs/gigs/{gigId} = { subs: [{ name, reception, mc, cocktail, ceremony, travel }] }.
+     The payouts rule only lets the owner uid read, and no member has uid '_subs'. */
+  async getGigSubs(gigId) {
+    const snap = await _db.doc('payouts/' + SUBS_PAYOUT_ID + '/gigs/' + gigId).get();
+    return snap.exists ? (snap.data().subs || []) : null;
+  },
+
+  /* Admin: every gig's subs, keyed by gig id */
+  async getAllSubs() {
+    const snap = await _db.collection('payouts/' + SUBS_PAYOUT_ID + '/gigs').get();
+    const out = {};
+    snap.docs.forEach(d => { out[d.id] = d.data().subs || []; });
+    return out;
   },
 
   /* Payout docs for one member, keyed by gig (client) id */

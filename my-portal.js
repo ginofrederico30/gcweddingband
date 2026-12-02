@@ -233,9 +233,22 @@ async function renderBusinessSection(body) {
 
   // Band payout total per gig, across every member (inactive ones too, if they were on the gig)
   const band = {};
-  clients.forEach(c => { band[c.id] = { total: 0, travel: 0, players: 0 }; });
+  clients.forEach(c => { band[c.id] = { total: 0, travel: 0, players: 0, subs: 0 }; });
   try {
-    const all = await Promise.all(_mp.members.map(m => MDB.getPayoutDocs(m.id)));
+    const [all, subsByGig] = await Promise.all([
+      Promise.all(_mp.members.map(m => MDB.getPayoutDocs(m.id))),
+      MDB.getAllSubs()
+    ]);
+    // Substitutes count like members, just without a login of their own
+    Object.entries(subsByGig).forEach(([gigId, subs]) => {
+      subs.forEach(sub => {
+        if (!band[gigId]) return;
+        const amt = PAYOUT_PARTS.reduce((sum, [k]) => sum + (typeof sub[k] === 'number' ? sub[k] : 0), 0);
+        band[gigId].total  += amt;
+        band[gigId].travel += typeof sub.travel === 'number' ? sub.travel : 0;
+        if (amt > 0) { band[gigId].players += 1; band[gigId].subs += 1; }
+      });
+    });
     all.forEach(docs => Object.keys(docs).forEach(gigId => {
       const d = docs[gigId];
       if (!band[gigId] || d.included === false) return;
@@ -307,6 +320,7 @@ function businessCardHTML(c, b) {
     : '<span class="status-badge status-signed">Booked</span>';
   const f = gigContractFees(c);
   const keeps = f.total - b.total;
+  const bandLabel = 'Band' + (b.players ? ` (${b.players}${b.subs ? `, ${b.subs} sub${b.subs === 1 ? '' : 's'}` : ''})` : '');
   const row = (label, val, cls) => `<div class="mp-pay-row${cls ? ' ' + cls : ''}"><dt>${label}</dt><dd>${val}</dd></div>`;
   const pay = f.onFile ? `
       <dl class="mp-pay">
@@ -314,11 +328,11 @@ function businessCardHTML(c, b) {
         ${row('Travel', fmtPayout(f.travel))}
         ${row('Lodging', fmtPayout(f.lodging))}
         ${row('Contract', fmtPayout(f.total))}
-        ${row('Band' + (b.players ? ` (${b.players})` : ''), b.total ? '-' + fmtPayout(b.total) : '$0' + ' <span class="mp-not-set">Not set yet</span>')}
+        ${row(bandLabel, b.total ? '-' + fmtPayout(b.total) : '$0' + ' <span class="mp-not-set">Not set yet</span>')}
         ${row('Business keeps', fmtPayout(keeps), 'mp-pay-total' + (keeps < 0 ? ' mp-pay-negative' : ''))}
       </dl>` : `
       <dl class="mp-pay mp-pay-nofees">
-        ${row('Band' + (b.players ? ` (${b.players})` : ''), fmtPayout(b.total))}
+        ${row(bandLabel, fmtPayout(b.total))}
         ${row('Business keeps', '<span class="mp-not-set">Fees not on file</span>', 'mp-pay-total')}
       </dl>`;
   return `
