@@ -817,13 +817,16 @@ function updatePayoutTotals() {
   const g = wrap.querySelector('[data-po-grand]');
   if (g) g.textContent = fmtUSD(bandTotal);
 
-  // Contract side comes from the contract's own fee fields (pre-signed contracts have none on file)
+  // Contract side comes from the fee fields on screen: the contract form, or the
+  // On File form for contracts signed outside the portal (blank there = not on file)
   const contract  = _payoutGigId ? DB.getContract(_payoutGigId) : {};
-  const onFile    = !contract.preSignedOutsidePortal;
-  const fee       = onFile ? parseMoney(document.getElementById('ac-performance-fee').value) : 0;
-  const travel    = onFile ? parseMoney(document.getElementById('ac-transportation').value) : 0;
-  const lodging   = onFile ? parseMoney(document.getElementById('ac-lodging').value) : 0;
+  const pre       = !!contract.preSignedOutsidePortal;
+  const p         = pre ? 'ps-' : 'ac-';
+  const fee       = parseMoney(document.getElementById(p + 'performance-fee').value);
+  const travel    = parseMoney(document.getElementById(p + 'transportation').value);
+  const lodging   = parseMoney(document.getElementById(p + 'lodging').value);
   const total     = fee + travel + lodging;
+  const onFile    = !pre || total > 0;
 
   const line = (label, c, band, cls) => {
     const keeps = c - (band === null ? 0 : band);
@@ -851,7 +854,7 @@ function updatePayoutTotals() {
       </table>
     </div>
     ${pct !== null ? `<p class="bd-pct${keepsTotal < 0 ? ' po-over' : ''}">Business keeps <strong>${pct.toFixed(1)}%</strong> of the contract total.</p>` : ''}
-    ${onFile ? '' : '<p class="bd-pct po-muted">Fees for contracts signed outside the portal aren\'t on file.</p>'}`;
+    ${onFile ? '' : '<p class="bd-pct po-muted">No fees entered yet. Add them under Compensation in the contract details above.</p>'}`;
 }
 
 async function savePayouts() {
@@ -1042,6 +1045,18 @@ function renderPresignedEditFields(clientId) {
   document.querySelectorAll('input[name="ps-scope-service"]').forEach(cb => {
     cb.checked = saved.includes(cb.value);
   });
+  if (g('ps-performance-fee')) g('ps-performance-fee').value = fmtMoneyInput(a.performanceFee || '');
+  if (g('ps-transportation'))  g('ps-transportation').value  = fmtMoneyInput(a.transportation || '');
+  if (g('ps-lodging'))         g('ps-lodging').value         = fmtMoneyInput(a.lodging || '');
+  calcPresignedTotal();
+}
+
+function calcPresignedTotal() {
+  const el = document.getElementById('ps-total-cost-display');
+  if (!el) return;
+  const total = ['ps-performance-fee','ps-transportation','ps-lodging']
+    .reduce((sum, id) => sum + parseMoney(document.getElementById(id).value), 0);
+  el.textContent = '$' + total.toLocaleString('en-US', {minimumFractionDigits:2,maximumFractionDigits:2});
 }
 
 function savePresignedFields(clientId) {
@@ -1051,6 +1066,12 @@ function savePresignedFields(clientId) {
   const g = id => document.getElementById(id);
   contract.admin.eventDate       = g('ps-event-date')   ? g('ps-event-date').value   : contract.admin.eventDate || '';
   contract.admin.scopeOfServices = Array.from(document.querySelectorAll('input[name="ps-scope-service"]:checked')).map(cb => cb.value);
+  if (g('ps-performance-fee')) {
+    contract.admin.performanceFee = parseMoney(g('ps-performance-fee').value);
+    contract.admin.transportation = parseMoney(g('ps-transportation').value);
+    contract.admin.lodging        = parseMoney(g('ps-lodging').value);
+    contract.admin.totalCost      = contract.admin.performanceFee + contract.admin.transportation + contract.admin.lodging;
+  }
   contract.client.venue        = g('ps-venue')        ? g('ps-venue').value.trim()        : contract.client.venue    || '';
   contract.client.startTime    = g('ps-start-time')   ? g('ps-start-time').value           : contract.client.startTime  || '';
   contract.client.endTime      = g('ps-end-time')     ? g('ps-end-time').value             : contract.client.endTime    || '';
@@ -3663,6 +3684,17 @@ document.addEventListener('DOMContentLoaded', function() {
     closeModal('modal-add-client');
     renderAdminDash();
     showToast('Client added: ' + name);
+  });
+
+  /* ---- Admin: On File contract fees — same money formatting, live total + payout breakdown ---- */
+  ['ps-performance-fee','ps-transportation','ps-lodging'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', () => { calcPresignedTotal(); updatePayoutTotals(); });
+    el.addEventListener('blur', function() { this.value = fmtMoneyInput(this.value); });
+    el.addEventListener('focus', function() {
+      const n = parseMoney(this.value);
+      this.value = n ? String(n) : '';
+    });
   });
 
   /* ---- Admin: contract auto-calc + money formatting ---- */

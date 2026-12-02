@@ -214,7 +214,7 @@ function payoutCardHTML(c, p) {
 /* ============================================
    BUSINESS (admin only)
    Per gig: contract fees (from the contract record) minus every member's payout row.
-   Contracts signed outside the portal have no fees on file and are left out of totals.
+   Gigs with no fees entered (e.g. an On File contract not filled in yet) are left out of totals.
    ============================================ */
 function gigContractFees(c) {
   const contract = ADB.getContract(c.id);
@@ -223,7 +223,8 @@ function gigContractFees(c) {
   const num = v => parseFloat(String(v == null ? '' : v).replace(/[$,\s]/g, '')) || 0;
   const performance = num(a.performanceFee), travel = num(a.transportation), lodging = num(a.lodging);
   const total = performance + travel + lodging;
-  return { performance, travel, lodging, total, onFile: !contract.preSignedOutsidePortal && total > 0 };
+  // Counted once fees are entered, whether on the portal contract or the On File form
+  return { performance, travel, lodging, total, onFile: total > 0 };
 }
 
 async function renderBusinessSection(body) {

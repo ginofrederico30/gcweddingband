@@ -175,6 +175,15 @@
                     <label class="scope-check-label"><input type="checkbox" name="ps-scope-service" value="MC for Reception"> MC for Reception</label>
                     <label class="scope-check-label"><input type="checkbox" name="ps-scope-service" value="DJ Services"> DJ Services</label>
                 </div>
+                <h4 class="form-section-label" style="margin-top:20px;margin-bottom:8px">Compensation <span class="admin-field-tag">Admin fills</span></h4>
+                <p style="font-family:var(--font-sans);font-size:12px;color:#888;margin:0 0 16px">Fees from the signed agreement. Internal only: used for band payouts and the business view in My Portal, never shown to the client.</p>
+                <div class="contract-grid">
+                    <div class="field-group admin-field"><label>Performance Fee</label><input type="text" inputmode="decimal" id="ps-performance-fee" placeholder="$0.00"></div>
+                    <div class="field-group admin-field"><label>Transportation</label><input type="text" inputmode="decimal" id="ps-transportation" placeholder="$0.00"></div>
+                    <div class="field-group admin-field"><label>Lodging</label><input type="text" inputmode="decimal" id="ps-lodging" placeholder="$0.00"></div>
+                    <div class="field-group"><label>Total Cost</label>
+                        <div class="readonly-field" id="ps-total-cost-display" style="background:var(--green-bg);border-color:#b8ddb8;font-weight:700">$0.00</div></div>
+                </div>
                 <div class="form-actions" style="margin-top:20px">
                     <button type="button" class="btn-primary" id="btn-save-presigned-fields"><i class="fas fa-save"></i> Save Contract Details</button>
                     <span id="presigned-fields-saved" class="save-confirm hidden">Saved!</span>
