@@ -1260,6 +1260,7 @@
     cursor: pointer;
     white-space: nowrap;
 }
+.mp-toggles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
 .mp-past-toggle input { width: 18px; height: 18px; accent-color: var(--navy); }
 
 .mp-total-card {

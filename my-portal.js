@@ -45,6 +45,7 @@ const _mp = {
   memberId: null,     // whose portal is shown
   members:  null,     // admin only: all member docs
   showPast: false,
+  showHolds: false,   // holds (tentative dates) are left out of lists and totals unless checked
   manageOpen: false,
   resetNotice: null,  // { memberId, password } shown after a reset until the next one
 };
@@ -57,6 +58,24 @@ function suggestTempPassword() {
 
 /* Admin's "View as" value for the business-wide earnings view */
 const BUSINESS_VIEW = '__business';
+
+/* "Include holds" + "Show past gigs" checkboxes; rerender redraws the section */
+function mpTogglesHTML(holdCount, pastCount) {
+  return `<div class="mp-toggles">
+      ${holdCount ? `<label class="mp-past-toggle"><input type="checkbox" id="mp-show-holds"${_mp.showHolds ? ' checked' : ''}> Include holds</label>` : ''}
+      ${pastCount ? `<label class="mp-past-toggle"><input type="checkbox" id="mp-show-past"${_mp.showPast ? ' checked' : ''}> Show past gigs</label>` : ''}
+    </div>`;
+}
+function wireMpToggles(rerender) {
+  const holdsCb = document.getElementById('mp-show-holds');
+  if (holdsCb) holdsCb.addEventListener('change', () => { _mp.showHolds = holdsCb.checked; rerender(); });
+  const pastCb = document.getElementById('mp-show-past');
+  if (pastCb) pastCb.addEventListener('change', () => { _mp.showPast = pastCb.checked; rerender(); });
+}
+/* " · N holds not included" for the totals line, when holds are switched off */
+function holdsNote(n) {
+  return !_mp.showHolds && n ? ` · ${n} hold${n === 1 ? '' : 's'} not included` : '';
+}
 
 function fmtPayout(n) {
   if (n < 0) return '-' + fmtPayout(-n);
@@ -148,8 +167,10 @@ async function renderPayoutsSection(body) {
   }
   if (memberId !== _mp.memberId) return;   // admin switched members while loading
 
-  // Gigs this member is excluded from don't appear at all
-  const mine     = clients.filter(c => payouts[c.id].included);
+  // Gigs this member is excluded from don't appear at all; holds only when "Include holds" is on
+  const onGig    = clients.filter(c => payouts[c.id].included);
+  const holds    = onGig.filter(c => isHold(c.id)).length;
+  const mine     = _mp.showHolds ? onGig : onGig.filter(c => !isHold(c.id));
   const upcoming = mine.filter(c => !c.eventDate || c.eventDate >= today)
     .sort((a,b) => (a.eventDate||'9999').localeCompare(b.eventDate||'9999'));
   const past     = mine.filter(c => c.eventDate && c.eventDate < today)
@@ -162,11 +183,10 @@ async function renderPayoutsSection(body) {
         <span class="eyebrow-label">My Portal</span>
         <h2>Payouts</h2>
       </div>
-      ${past.length ? `<label class="mp-past-toggle"><input type="checkbox" id="mp-show-past"${_mp.showPast ? ' checked' : ''}> Show past gigs</label>` : ''}
+      ${mpTogglesHTML(holds, past.length)}
     </div>
     <div id="mp-payout-list"></div>`;
-  const pastCb = document.getElementById('mp-show-past');
-  if (pastCb) pastCb.addEventListener('change', () => { _mp.showPast = pastCb.checked; renderPayoutsSection(body); });
+  wireMpToggles(() => renderPayoutsSection(body));
 
   const grand = shown.reduce((sum, c) => sum + payouts[c.id].total, 0);
   const cards = list => list.map(c => payoutCardHTML(c, payouts[c.id])).join('');
@@ -175,7 +195,7 @@ async function renderPayoutsSection(body) {
     <div class="mp-total-card">
       <div>
         <div class="mp-total-label">Total payout</div>
-        <div class="mp-total-sub">${shown.length} gig${shown.length === 1 ? '' : 's'}${_mp.showPast ? ', including past' : ' upcoming'}</div>
+        <div class="mp-total-sub">${shown.length} gig${shown.length === 1 ? '' : 's'}${_mp.showPast ? ', including past' : ' upcoming'}${holdsNote(holds)}</div>
       </div>
       <div class="mp-total-amount">${fmtPayout(grand)}</div>
     </div>
@@ -266,9 +286,11 @@ async function renderBusinessSection(body) {
   }
   if (_mp.memberId !== BUSINESS_VIEW) return;   // admin switched views while loading
 
-  const upcoming = clients.filter(c => !c.eventDate || c.eventDate >= today)
+  const holds    = clients.filter(c => isHold(c.id)).length;
+  const gigs     = _mp.showHolds ? clients : clients.filter(c => !isHold(c.id));
+  const upcoming = gigs.filter(c => !c.eventDate || c.eventDate >= today)
     .sort((a,b) => (a.eventDate||'9999').localeCompare(b.eventDate||'9999'));
-  const past     = clients.filter(c => c.eventDate && c.eventDate < today)
+  const past     = gigs.filter(c => c.eventDate && c.eventDate < today)
     .sort((a,b) => b.eventDate.localeCompare(a.eventDate));
   const shown    = _mp.showPast ? upcoming.concat(past) : upcoming;
 
@@ -285,7 +307,7 @@ async function renderBusinessSection(body) {
         <span class="eyebrow-label">My Portal</span>
         <h2>Good Company</h2>
       </div>
-      ${past.length ? `<label class="mp-past-toggle"><input type="checkbox" id="mp-show-past"${_mp.showPast ? ' checked' : ''}> Show past gigs</label>` : ''}
+      ${mpTogglesHTML(holds, past.length)}
     </div>
     <div class="mp-total-card mp-biz-totals">
       <div class="mp-biz-stat">
@@ -300,13 +322,12 @@ async function renderBusinessSection(body) {
         <div class="mp-total-label">Business keeps${pct}</div>
         <div class="mp-total-amount">${fmtPayout(keeps)}</div>
       </div>
-      <div class="mp-total-sub mp-biz-sub">${counted.length} gig${counted.length === 1 ? '' : 's'}${_mp.showPast ? ', including past' : ' upcoming'}${missing ? ` · ${missing} without fees on file not counted` : ''}</div>
+      <div class="mp-total-sub mp-biz-sub">${counted.length} gig${counted.length === 1 ? '' : 's'}${_mp.showPast ? ', including past' : ' upcoming'}${holdsNote(holds)}${missing ? ` · ${missing} without fees on file not counted` : ''}</div>
     </div>
     ${upcoming.length ? upcoming.map(c => businessCardHTML(c, band[c.id])).join('') : '<p class="empty-state">No upcoming gigs.</p>'}
     ${_mp.showPast && past.length ? `<div class="artist-past-divider"><span>Past Gigs</span></div>${past.map(c => businessCardHTML(c, band[c.id])).join('')}` : ''}`;
 
-  const pastCb = document.getElementById('mp-show-past');
-  if (pastCb) pastCb.addEventListener('change', () => { _mp.showPast = pastCb.checked; renderBusinessSection(body); });
+  wireMpToggles(() => renderBusinessSection(body));
 }
 
 function businessCardHTML(c, b) {
