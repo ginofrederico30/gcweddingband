@@ -39,7 +39,8 @@
    ============================================ */
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* No page-wide smooth scrolling: switching screens should land at the top instantly, not animate there */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 
 body {
     font-family: var(--font-serif);
