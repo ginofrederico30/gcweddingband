@@ -28,10 +28,10 @@ function showView(id) {
   const el = document.getElementById(id);
   if (el) el.classList.remove('hidden');
   // Member tabs: highlight the area this view belongs to
-  const tab = id === 'view-my-portal' ? 'my-portal' : 'artist';
+  const tab = id === 'view-my-portal' ? 'my-portal' : id === 'view-my-catalog' ? 'my-catalog' : 'artist';
   document.querySelectorAll('.artist-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   const sect = document.getElementById('pnav-section');
-  if (sect) sect.textContent = tab === 'my-portal' ? 'My Portal' : 'Artist Portal';
+  if (sect) sect.textContent = tab === 'artist' ? 'Artist Portal' : 'My Portal';
 }
 
 /* ---- Login panels: member (email + password) or guest (shared password) ---- */
@@ -544,6 +544,7 @@ function renderGigDetail(clientId) {
   document.getElementById('gig-client-name').textContent = gigDisplayName;
   document.getElementById('gig-event-date').textContent  = fmtDate(a.eventDate || client.eventDate);
   document.getElementById('gig-hold-notice').classList.toggle('hidden', !isHold(clientId));
+  updateGigNotesButton(clientId);
 
   /* ---- Scope of Services ---- */
   document.getElementById('gig-scope').innerHTML = scope.length
@@ -2125,7 +2126,14 @@ document.addEventListener('DOMContentLoaded', function() {
       if (isAdmin && _adminBypass) backBtn.classList.remove('hidden');
       document.getElementById('artist-tabs').classList.toggle('hidden', _session.role === 'guest');
       renderGigsDash();
-      if (location.hash === '#my-portal' && _session.role !== 'guest') openMyPortal();
+      const memberHash = location.hash === '#my-portal' || location.hash === '#my-catalog';
+      if (memberHash && _session.role === 'guest') {
+        // Guests never get the member areas, even from a direct link
+        history.replaceState(null, '', location.pathname + location.search);
+        showView('view-gigs');
+      }
+      else if (location.hash === '#my-portal')  openMyPortal();
+      else if (location.hash === '#my-catalog') openMyCatalog();
       else showView('view-gigs');
     } catch(err) {
       console.error('Artist portal load error:', err);
@@ -2224,13 +2232,17 @@ document.addEventListener('DOMContentLoaded', function() {
   window.addEventListener('hashchange', () => {
     if (!_gigsDashLoaded) return;
     if (location.hash === '#my-portal') openMyPortal();
+    if (location.hash === '#my-catalog') openMyCatalog();
   });
 
   /* Member tabs */
   document.querySelectorAll('.artist-tab').forEach(btn => {
     btn.addEventListener('click', () => {
+      flushAllNotes();   // save any note still waiting on its typing pause
       if (btn.dataset.tab === 'my-portal') {
         openMyPortal();
+      } else if (btn.dataset.tab === 'my-catalog') {
+        openMyCatalog();
       } else {
         history.replaceState(null, '', location.pathname + location.search);
         renderGigsDash();

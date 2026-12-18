@@ -35,6 +35,7 @@
 <div id="artist-tabs" class="artist-tabs hidden" role="tablist">
     <button type="button" class="artist-tab" data-tab="artist" role="tab"><i class="fas fa-music"></i> Artist Portal</button>
     <button type="button" class="artist-tab" data-tab="my-portal" role="tab"><i class="fas fa-hand-holding-usd"></i> My Payout</button>
+    <button type="button" class="artist-tab" data-tab="my-catalog" role="tab"><i class="fas fa-book-open"></i> My Catalog</button>
 </div>
 
 <!-- ============ VIEW: LOGIN ============ -->
@@ -143,6 +144,11 @@
     <div class="portal-container" id="my-portal-root"></div>
 </div>
 
+<!-- ============ VIEW: MY CATALOG (rendered by my-catalog.js) ============ -->
+<div id="view-my-catalog" class="portal-view hidden">
+    <div class="portal-container" id="my-catalog-root"></div>
+</div>
+
 <!-- ============ VIEW: GIG DETAIL ============ -->
 <div id="view-gig" class="portal-view hidden">
     <div class="portal-container">
@@ -156,9 +162,10 @@
                     Contract not fully executed — this date is tentative.
                 </div>
             </div>
-            <div style="display:flex;gap:8px;align-items:center">
+            <div class="gig-actions">
                 <button class="btn-secondary" id="btn-view-schedule"><i class="fas fa-calendar-alt"></i> View Schedule</button>
                 <button class="btn-secondary" id="btn-view-setlist"><i class="fas fa-eye"></i> View Setlist</button>
+                <button class="btn-secondary hidden" id="btn-view-notes"><i class="fas fa-sticky-note"></i> View My Notes</button>
             </div>
         </div>
 
@@ -325,6 +332,27 @@
     </div>
 </div>
 
+<!-- ============ VIEW MY NOTES (full screen, one setlist song per page; my-catalog.js) ============ -->
+<div id="gig-notes-view" class="gn hidden" role="dialog" aria-modal="true" aria-label="My Notes">
+    <div class="gn-top">
+        <button type="button" class="gn-icon-btn" id="gn-close" aria-label="Close"><i class="fas fa-times"></i></button>
+        <div class="gn-top-title"><span class="gn-top-label">My Notes</span><span id="gn-gig-name"></span></div>
+        <div class="gn-top-actions">
+            <button type="button" class="gn-icon-btn gn-text-btn" id="gn-font-down" aria-label="Smaller text">A-</button>
+            <button type="button" class="gn-icon-btn gn-text-btn" id="gn-font-up" aria-label="Larger text">A+</button>
+            <button type="button" class="gn-icon-btn" id="gn-dark" aria-label="Dark mode" aria-pressed="false"><i class="fas fa-moon"></i></button>
+            <button type="button" class="gn-icon-btn" id="gn-list-btn" aria-label="Song list" aria-expanded="false"><i class="fas fa-list"></i></button>
+        </div>
+    </div>
+    <div class="gn-readonly hidden" id="gn-readonly"></div>
+    <div class="gn-page" id="gn-page"></div>
+    <div class="gn-nav">
+        <button type="button" class="gn-nav-btn" id="gn-prev"><i class="fas fa-chevron-left"></i> Previous</button>
+        <button type="button" class="gn-nav-btn" id="gn-next">Next <i class="fas fa-chevron-right"></i></button>
+    </div>
+    <div class="gn-list hidden" id="gn-list"></div>
+</div>
+
 <!-- Toast -->
 <div id="artist-toast" class="toast"></div>
 
@@ -336,5 +364,6 @@
 <script src="firebase-db.js"></script>
 <script src="artist.js"></script>
 <script src="my-portal.js"></script>
+<script src="my-catalog.js"></script>
 </body>
 </html>

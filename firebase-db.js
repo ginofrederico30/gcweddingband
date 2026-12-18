@@ -360,3 +360,35 @@ const MDB = {
     return out;
   }
 };
+
+/* ============================================
+   NDB — Personal song notes (My Catalog)
+   songNotes/{memberUid}/songs/{catalogSongId} = { text, rev, updatedAt }.
+   Keyed by the catalog song id, so renaming a song keeps its notes.
+   Firestore rules: only the member reads/writes their own, admin reads only,
+   and each save must raise rev by exactly one (no overwriting newer notes).
+   ============================================ */
+const NDB = {
+  /* Every note for one member: { [songId]: { text, rev } } */
+  async getAll(uid) {
+    const snap = await _db.collection('songNotes/' + uid + '/songs').get();
+    const out = {};
+    snap.docs.forEach(d => { const x = d.data(); out[d.id] = { text: x.text || '', rev: x.rev || 0 }; });
+    return out;
+  },
+
+  /* One note straight from the server (used to check for a newer save) */
+  async get(uid, songId) {
+    const snap = await _db.doc('songNotes/' + uid + '/songs/' + songId).get({ source: 'server' });
+    if (!snap.exists) return null;
+    const x = snap.data();
+    return { text: x.text || '', rev: x.rev || 0 };
+  },
+
+  /* rev must be the saved rev + 1; the rules refuse anything else */
+  save(uid, songId, text, rev) {
+    return _db.doc('songNotes/' + uid + '/songs/' + songId).set({
+      text, rev, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }
+};
