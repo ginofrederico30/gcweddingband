@@ -236,6 +236,8 @@ async function openMyCatalog() {
     return;
   }
   history.replaceState(null, '', location.pathname + location.search + '#my-catalog');
+  if (_mc.openSongId) flushNote(_mc.openSongId);
+  _mc.openSongId = null;   // coming back to the tab always starts on the song list
   showView('view-my-catalog');
   const root = document.getElementById('my-catalog-root');
 
