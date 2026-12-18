@@ -31,7 +31,9 @@ function showView(id) {
   const tab = id === 'view-my-portal' ? 'my-portal' : id === 'view-my-catalog' ? 'my-catalog' : 'artist';
   document.querySelectorAll('.artist-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
   const sect = document.getElementById('pnav-section');
-  if (sect) sect.textContent = tab === 'artist' ? 'Artist Portal' : 'My Portal';
+  // Members and admin see "My Portal"; the guest login and the sign-in screen keep "Artist Portal"
+  const member = _session && _session.role !== 'guest' && id !== 'view-login' && id !== 'view-set-password';
+  if (sect) sect.textContent = member ? 'My Portal' : 'Artist Portal';
 }
 
 /* ---- Login panels: member (email + password) or guest (shared password) ---- */
