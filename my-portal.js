@@ -46,6 +46,7 @@ const _mp = {
   members:  null,     // admin only: all member docs
   showPast: false,
   showHolds: false,   // holds (tentative dates) are left out of lists and totals unless checked
+  taxOn: false,       // "Set aside for taxes": off each visit; the percent is remembered on the device
   manageOpen: false,
   resetNotice: null,  // { memberId, password } shown after a reset until the next one
 };
@@ -75,6 +76,45 @@ function wireMpToggles(rerender) {
 /* " · N holds not included" for the totals line, when holds are switched off */
 function holdsNote(n) {
   return !_mp.showHolds && n ? ` · ${n} hold${n === 1 ? '' : 's'} not included` : '';
+}
+
+/* Tax set-aside: an estimate to help members plan, not tax advice */
+const TAX_RATE_KEY = 'gcTaxSetAsideRate';
+const TAX_RATE_DEFAULT = 25;
+function taxRate() {
+  let r = NaN;
+  try { r = parseFloat(localStorage.getItem(TAX_RATE_KEY)); } catch (e) {}
+  return isNaN(r) ? TAX_RATE_DEFAULT : Math.min(60, Math.max(0, r));
+}
+function taxSplit(amount) {
+  const aside = Math.round(amount * taxRate()) / 100;
+  return { aside, net: Math.round((amount - aside) * 100) / 100 };
+}
+function taxControlHTML() {
+  return `<div class="mp-tax-control">
+      <label class="mp-past-toggle"><input type="checkbox" id="mp-tax-on"${_mp.taxOn ? ' checked' : ''}> Set aside for taxes</label>
+      ${_mp.taxOn ? `<label class="mp-tax-rate"><input type="number" id="mp-tax-rate" min="0" max="60" step="1" inputmode="numeric" value="${taxRate()}" aria-label="Percent to set aside">%</label>` : ''}
+    </div>`;
+}
+function wireTaxControl(rerender) {
+  const cb = document.getElementById('mp-tax-on');
+  if (cb) cb.addEventListener('change', () => { _mp.taxOn = cb.checked; rerender(); });
+  const rate = document.getElementById('mp-tax-rate');
+  if (rate) rate.addEventListener('change', () => {
+    const v = parseFloat(rate.value);
+    try { localStorage.setItem(TAX_RATE_KEY, String(isNaN(v) ? TAX_RATE_DEFAULT : Math.min(60, Math.max(0, v)))); } catch (e) {}
+    rerender();
+  });
+}
+
+function taxStripHTML(made) {
+  const t = taxSplit(made);
+  return `
+      <dl class="mp-tax-strip">
+        <div class="mp-pay-row"><dt>Made</dt><dd>${fmtPayout(made)}</dd></div>
+        <div class="mp-pay-row"><dt>Set aside (${taxRate()}%)</dt><dd>${fmtPayout(t.aside)}</dd></div>
+        <div class="mp-pay-row mp-pay-total"><dt>Net</dt><dd>${fmtPayout(t.net)}</dd></div>
+      </dl>`;
 }
 
 function fmtPayout(n) {
@@ -183,22 +223,46 @@ async function renderPayoutsSection(body) {
         <span class="eyebrow-label">My Portal</span>
         <h2>Payouts</h2>
       </div>
-      ${mpTogglesHTML(holds, past.length)}
+      <div class="mp-header-controls">
+        ${taxControlHTML()}
+        ${mpTogglesHTML(holds, past.length)}
+      </div>
     </div>
     <div id="mp-payout-list"></div>`;
   wireMpToggles(() => renderPayoutsSection(body));
+  wireTaxControl(() => renderPayoutsSection(body));
 
   const grand = shown.reduce((sum, c) => sum + payouts[c.id].total, 0);
   const cards = list => list.map(c => payoutCardHTML(c, payouts[c.id])).join('');
 
-  document.getElementById('mp-payout-list').outerHTML = `
+  const totalSub = `${shown.length} gig${shown.length === 1 ? '' : 's'}${_mp.showPast ? ', including past' : ' upcoming'}${holdsNote(holds)}`;
+  const gt = taxSplit(grand);
+  const totalCard = _mp.taxOn ? `
+    <div class="mp-total-card mp-biz-totals">
+      <div class="mp-biz-stat">
+        <div class="mp-total-label">Total payout</div>
+        <div class="mp-biz-amount">${fmtPayout(grand)}</div>
+      </div>
+      <div class="mp-biz-stat">
+        <div class="mp-total-label">Set aside (${taxRate()}%)</div>
+        <div class="mp-biz-amount">${fmtPayout(gt.aside)}</div>
+      </div>
+      <div class="mp-biz-stat mp-biz-keeps">
+        <div class="mp-total-label">Net</div>
+        <div class="mp-total-amount">${fmtPayout(gt.net)}</div>
+      </div>
+      <div class="mp-total-sub mp-biz-sub">${totalSub} · An estimate to help you plan, not tax advice</div>
+    </div>` : `
     <div class="mp-total-card">
       <div>
         <div class="mp-total-label">Total payout</div>
-        <div class="mp-total-sub">${shown.length} gig${shown.length === 1 ? '' : 's'}${_mp.showPast ? ', including past' : ' upcoming'}${holdsNote(holds)}</div>
+        <div class="mp-total-sub">${totalSub}</div>
       </div>
       <div class="mp-total-amount">${fmtPayout(grand)}</div>
-    </div>
+    </div>`;
+
+  document.getElementById('mp-payout-list').outerHTML = `
+    ${totalCard}
     ${upcoming.length ? cards(upcoming) : '<p class="empty-state">No upcoming gigs.</p>'}
     ${_mp.showPast && past.length ? `<div class="artist-past-divider"><span>Past Gigs</span></div>${cards(past)}` : ''}`;
 }
@@ -228,6 +292,7 @@ function payoutCardHTML(c, p) {
         ${rows}
         <div class="mp-pay-row mp-pay-total"><dt>Total${p.notSet ? ' <span class="mp-not-set">Not set yet</span>' : ''}</dt><dd>${fmtPayout(p.total)}</dd></div>
       </dl>
+      ${_mp.taxOn ? taxStripHTML(p.total) : ''}
     </div>`;
 }
 
