@@ -365,8 +365,8 @@ function renderCatalogSong() {
       </div>
       ${_mc.readOnly ? '' : `<div class="note-status" data-note-status="${escHtml(id)}"></div>`}
     </div>
-    <textarea class="mc-notes note-mono" data-note-editor="${escHtml(id)}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"
-      placeholder="${_mc.readOnly ? 'No notes yet' : 'Lyrics, chords, cues, anything you need for this song'}"${_mc.readOnly ? ' readonly' : ''}
+    <textarea class="mc-notes note-mono" data-note-editor="${escHtml(id)}" spellcheck="false" autocapitalize="off" autocomplete="off"
+      ${_mc.readOnly ? 'placeholder="No notes yet" readonly' : ''}
       aria-label="Notes for ${escHtml(song.title)}"></textarea>`;
   const ta = body.querySelector('textarea');
   ta.value = noteText(id);
@@ -486,7 +486,7 @@ function renderGigNotesPage() {
   const id = p.songId;
   let note;
   if (!id) note = '<p class="gn-empty">Not in the catalog, so notes aren\'t available.</p>';
-  else if (_gn.editing) note = `<textarea class="gn-note note-mono" data-note-editor="${escHtml(id)}" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="Notes for ${escHtml(p.title)}"></textarea>`;
+  else if (_gn.editing) note = `<textarea class="gn-note note-mono" data-note-editor="${escHtml(id)}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Notes for ${escHtml(p.title)}"></textarea>`;
   else note = hasNote(id) ? `<pre class="gn-note note-mono">${escHtml(noteText(id))}</pre>` : '<p class="gn-empty">No notes yet</p>';
 
   const canEdit = id && !_mc.readOnly;
@@ -630,12 +630,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
     sx = null;
     if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    // A wide note scrolls sideways first; only page once it is at that edge
-    const pre = page.querySelector('pre.gn-note');
-    if (pre && pre.scrollWidth > pre.clientWidth) {
-      if (dx < 0 && pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 2) return;
-      if (dx > 0 && pre.scrollLeft > 2) return;
-    }
     gotoGigNote(_gn.index + (dx < 0 ? 1 : -1));
   }, { passive: true });
 });

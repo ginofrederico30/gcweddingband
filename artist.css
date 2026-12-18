@@ -1378,7 +1378,8 @@
 
 .note-mono {
     font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-    white-space: pre;
+    white-space: pre-wrap;        /* keep spaces and line breaks, wrap long lines to the screen */
+    overflow-wrap: break-word;
     tab-size: 4;
 }
 
@@ -1610,7 +1611,6 @@ body.gn-lock { overflow: hidden; }
     color: var(--gn-fg);
     font-size: var(--gn-font);
     line-height: 1.45;
-    overflow-x: auto;
     box-sizing: border-box;
 }
 textarea.gn-note { min-height: 55vh; resize: none; }
