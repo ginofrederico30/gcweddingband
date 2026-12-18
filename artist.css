@@ -1488,6 +1488,7 @@
 
 /* ---- View My Notes: full screen, built for dark rooms ---- */
 body.gn-lock { overflow: hidden; }
+body.gn-lock .toast { z-index: 1100; }   /* "First song" / "Last song" shows above the notes view */
 .gn {
     --gn-bg: #f7f5f0;
     --gn-fg: #1c2731;
@@ -1558,6 +1559,9 @@ body.gn-lock { overflow: hidden; }
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    overflow-x: hidden;          /* nothing scrolls sideways; a sideways swipe changes songs */
+    touch-action: pan-y;
+    overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     padding: 18px 18px 24px;
     width: 100%;
@@ -1645,6 +1649,23 @@ textarea.gn-note:focus { outline: none; border-color: var(--gn-accent); }
 }
 .gn-dark .gn-nav-btn { background: #24313b; color: var(--gn-fg); }
 .gn-nav-btn:disabled { opacity: 0.3; cursor: default; }
+/* Touch screens page by swiping, so Previous/Next only show with a mouse */
+@media (hover: none) and (pointer: coarse) {
+    .gn-nav { display: none; }
+    .gn-page { padding-bottom: max(28px, env(safe-area-inset-bottom)); }
+}
+.gn-in-next { animation: gnInNext 0.18s ease-out; }
+.gn-in-prev { animation: gnInPrev 0.18s ease-out; }
+@keyframes gnInNext { from { transform: translateX(28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+@keyframes gnInPrev { from { transform: translateX(-28px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+.gn-swipe-hint {
+    margin: 22px 0 0;
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    color: var(--gn-muted);
+}
+.gn-swipe-hint i { margin-right: 6px; }
 .gn-list {
     position: absolute;
     inset: 0;

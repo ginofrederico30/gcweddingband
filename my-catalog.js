@@ -389,7 +389,7 @@ const GN_FONT_KEY = 'gcNotesFontSize';
 const GN_DARK_KEY = 'gcNotesDark';
 const GN_FONT_MIN = 12, GN_FONT_MAX = 32, GN_FONT_STEP = 2, GN_FONT_DEFAULT = 17;
 
-const _gn = { open: false, pages: [], index: 0, editing: false, wakeLock: null, clientId: null };
+const _gn = { open: false, pages: [], index: 0, editing: false, wakeLock: null, clientId: null, hint: false };
 
 /* A gig's setlist counts as ready once it has been saved with songs */
 function gigSetlistReady(clientId) {
@@ -441,6 +441,10 @@ async function openGigNotes(clientId) {
   _gn.clientId = clientId;
   _gn.index = 0;
   _gn.editing = false;
+  // Swipe hint on touch screens, the first three times on this device
+  const hintCount = parseInt(gnPref('gcNotesSwipeHint', '0'), 10) || 0;
+  _gn.hint = window.matchMedia('(pointer: coarse)').matches && hintCount < 3;
+  if (_gn.hint) gnSetPref('gcNotesSwipeHint', hintCount + 1);
   const client = ADB.getClients().find(c => c.id === clientId);
   document.getElementById('gn-gig-name').textContent = client ? (client.spouseName ? client.name + ' & ' + client.spouseName : client.name) : 'My Notes';
   const banner = document.getElementById('gn-readonly');
@@ -452,6 +456,7 @@ async function openGigNotes(clientId) {
   root.classList.remove('hidden');
   document.body.classList.add('gn-lock');
   _gn.open = true;
+  history.pushState({ gigNotes: true }, '', location.href);
   applyGigNotesPrefs();
   requestWakeLock();
   document.getElementById('gn-page').innerHTML = '<p class="gn-empty">Loading notes…</p>';
@@ -468,10 +473,11 @@ async function openGigNotes(clientId) {
   renderGigNotesPage();
 }
 
-function closeGigNotes() {
+function closeGigNotes(fromBack) {
   if (!_gn.open) return;
   flushAllNotes();
   _gn.open = false;
+  if (!fromBack && history.state && history.state.gigNotes) history.back();   // drop the entry added on open
   _gn.editing = false;
   document.getElementById('gig-notes-view').classList.add('hidden');
   document.getElementById('gn-list').classList.add('hidden');
@@ -490,6 +496,7 @@ function renderGigNotesPage() {
   else note = hasNote(id) ? `<pre class="gn-note note-mono">${escHtml(noteText(id))}</pre>` : '<p class="gn-empty">No notes yet</p>';
 
   const canEdit = id && !_mc.readOnly;
+  const showHint = _gn.hint && _gn.index === 0;
   page.innerHTML = `
     <div class="gn-meta">
       <span class="gn-pos">${_gn.index + 1} of ${_gn.pages.length}</span>
@@ -499,7 +506,8 @@ function renderGigNotesPage() {
     </div>
     <h2 class="gn-title">${escHtml(p.title)}</h2>
     <div class="gn-artist">${escHtml(p.artist)}</div>
-    ${note}`;
+    ${note}
+    ${showHint ? '<p class="gn-swipe-hint"><i class="fas fa-arrows-alt-h"></i> Swipe left or right to change songs</p>' : ''}`;
   page.scrollTop = 0;
   if (canEdit && saverFor(id).status) setNoteStatus(id, saverFor(id).status);
 
@@ -524,9 +532,14 @@ function gotoGigNote(i) {
   if (i < 0 || i >= _gn.pages.length || i === _gn.index) return;
   const cur = _gn.pages[_gn.index];
   if (cur && cur.songId) flushNote(cur.songId);
+  const dir = i > _gn.index ? 'next' : 'prev';
   _gn.index = i;
   _gn.editing = false;
   renderGigNotesPage();
+  const page = document.getElementById('gn-page');
+  page.classList.remove('gn-in-next', 'gn-in-prev');
+  void page.offsetWidth;   // restart the slide-in
+  page.classList.add('gn-in-' + dir);
 }
 
 function toggleGigNotesList(show) {
@@ -618,18 +631,26 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'ArrowRight') { e.preventDefault(); gotoGigNote(_gn.index + 1); }
   });
 
-  // Swipe left/right on the page to move between songs (not while editing)
+  // Swipe anywhere on the page: left = next song, right = previous (not while editing).
+  // The page only scrolls up and down (CSS touch-action: pan-y), so a sideways swipe always changes songs.
   const page = document.getElementById('gn-page');
   let sx = null, sy = null;
   page.addEventListener('touchstart', e => {
     if (_gn.editing || e.touches.length !== 1) { sx = null; return; }
     sx = e.touches[0].clientX; sy = e.touches[0].clientY;
   }, { passive: true });
+  page.addEventListener('touchcancel', () => { sx = null; }, { passive: true });
   page.addEventListener('touchend', e => {
     if (sx === null) return;
     const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
     sx = null;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    gotoGigNote(_gn.index + (dx < 0 ? 1 : -1));
+    if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+    const target = _gn.index + (dx < 0 ? 1 : -1);
+    if (target < 0) { showToast('First song'); return; }
+    if (target >= _gn.pages.length) { showToast('Last song'); return; }
+    gotoGigNote(target);
   }, { passive: true });
+
+  // Phone back button or back swipe closes the notes view instead of leaving the page
+  window.addEventListener('popstate', () => { if (_gn.open) closeGigNotes(true); });
 });
