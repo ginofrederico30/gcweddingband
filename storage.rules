@@ -11,5 +11,22 @@ service firebase.storage {
       allow write: if request.auth.uid == clientId
                    || request.auth.token.email == 'gino@gcweddingband.com';
     }
+
+    // Band members' personal sheet music: the member only (admin may read).
+    // Active member = members/{uid} active and past the temporary password, as in firestore.rules.
+    function isActiveMember(uid) {
+      return request.auth != null && request.auth.uid == uid
+          && firestore.exists(/databases/(default)/documents/members/$(uid))
+          && firestore.get(/databases/(default)/documents/members/$(uid)).data.active == true
+          && firestore.get(/databases/(default)/documents/members/$(uid)).data.mustChangePassword != true;
+    }
+    match /sheetMusic/{uid}/{songId}/{file} {
+      allow read:   if isActiveMember(uid)
+                    || (request.auth != null && request.auth.token.email == 'gino@gcweddingband.com');
+      allow create: if isActiveMember(uid)
+                    && request.resource.size <= 20 * 1024 * 1024
+                    && request.resource.contentType.matches('application/pdf|image/(png|jpeg|webp|gif)');
+      allow delete: if isActiveMember(uid);
+    }
   }
 }

@@ -89,5 +89,18 @@ service cloud.firestore {
       allow update: if isOwner(uid) && isMember() && validNote()
                     && request.resource.data.rev == resource.data.rev + 1;
     }
+
+    // Sheet music list per catalog song (files are in Storage). Private like notes.
+    match /sheetMusic/{uid}/songs/{songId} {
+      function validSheets() {
+        return request.resource.data.keys().hasOnly(['files', 'updatedAt'])
+            && request.resource.data.files is list
+            && request.resource.data.files.size() <= 20
+            && request.resource.data.updatedAt == request.time;
+      }
+      allow read:           if isAdmin() || (isOwner(uid) && isMember());
+      allow create, update: if isOwner(uid) && isMember() && validSheets();
+      allow delete:         if isOwner(uid) && isMember();
+    }
   }
 }

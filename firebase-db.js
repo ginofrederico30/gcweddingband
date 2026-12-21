@@ -409,3 +409,48 @@ const NDB = {
     });
   }
 };
+
+/* ============================================
+   SDB — Personal sheet music (My Catalog)
+   sheetMusic/{memberUid}/songs/{catalogSongId} = { files: [...], updatedAt }
+   Each file: { id, name, kind: 'pdf'|'image', size, uploadedAt,
+                pages: [{ path, url, w, h }],   // images shown in View My Notes
+                original: { path, url } }       // the uploaded PDF (PDFs only)
+   Files live in Storage at sheetMusic/{memberUid}/{songId}/... .
+   Rules: only the member reads/writes their own, admin reads only.
+   ============================================ */
+const SHEET_MAX_BYTES = 20 * 1024 * 1024;
+
+const SDB = {
+  /* Every song's files for one member: { [songId]: files[] } */
+  async getAll(uid) {
+    const snap = await _db.collection('sheetMusic/' + uid + '/songs').get();
+    const out = {};
+    snap.docs.forEach(d => { const f = d.data().files; if (Array.isArray(f) && f.length) out[d.id] = f; });
+    return out;
+  },
+
+  save(uid, songId, files) {
+    const ref = _db.doc('sheetMusic/' + uid + '/songs/' + songId);
+    if (!files.length) return ref.delete();
+    return ref.set({ files, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+  },
+
+  /* Upload one blob; resolves { path, url }. onProgress gets 0..1 */
+  upload(path, blob, contentType, onProgress) {
+    return new Promise((resolve, reject) => {
+      const ref  = _storage.ref(path);
+      // Each upload gets a new name and never changes, so devices may keep it cached for gigs
+      const task = ref.put(blob, { contentType, cacheControl: 'private, max-age=31536000' });
+      task.on('state_changed',
+        snap => { if (onProgress && snap.totalBytes) onProgress(snap.bytesTransferred / snap.totalBytes); },
+        reject,
+        async () => { try { resolve({ path, url: await ref.getDownloadURL() }); } catch (e) { reject(e); } });
+    });
+  },
+
+  /* Already gone counts as removed */
+  remove(path) {
+    return _storage.ref(path).delete().catch(e => { if (e.code !== 'storage/object-not-found') throw e; });
+  }
+};

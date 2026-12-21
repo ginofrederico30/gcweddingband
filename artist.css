@@ -1760,3 +1760,76 @@ textarea.gn-note:focus { outline: none; border-color: var(--gn-accent); }
     .gn-icon-btn { width: 36px; height: 36px; }
     .gn-top-actions { gap: 3px; }
 }
+
+/* ============================================
+   SHEET MUSIC
+   ============================================ */
+.mc-section-label {
+    font-family: var(--font-sans); font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+    text-transform: uppercase; color: #888; margin: 14px 0 8px;
+}
+.mc-sheets { display: flex; flex-direction: column; gap: 10px; }
+.mc-sheet {
+    display: flex; align-items: center; gap: 14px; background: #fff;
+    border: 1px solid #e6e3dc; border-radius: var(--radius); padding: 10px 12px;
+}
+.mc-sheet-thumb {
+    width: 64px; height: 84px; flex-shrink: 0; border: 1px solid #e6e3dc; border-radius: 6px;
+    background: #fff; padding: 0; overflow: hidden; cursor: pointer; color: #bbb; font-size: 24px;
+    display: flex; align-items: center; justify-content: center;
+}
+.mc-sheet-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+.mc-sheet-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mc-sheet-name { font-family: var(--font-sans); font-size: 14px; font-weight: 600; color: #222; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-sheet-meta { font-family: var(--font-sans); font-size: 12px; color: #888; }
+.mc-sheet-del {
+    background: none; border: none; color: #999; font-size: 15px; width: 40px; height: 40px;
+    border-radius: 8px; cursor: pointer; flex-shrink: 0;
+}
+.mc-sheet-del:hover { color: #b3261e; background: #fbeeed; }
+.mc-sheet-del:disabled { opacity: 0.4; cursor: default; }
+.mc-sheet-upload { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.mc-sheet-hint, .mc-sheet-empty { font-family: var(--font-sans); font-size: 12px; color: #999; margin: 0; }
+.mc-sheet-busy { font-family: var(--font-sans); font-size: 13px; color: var(--navy); display: flex; align-items: center; gap: 8px; }
+
+/* In View My Notes: shown in the page at full width */
+.gn-sheet { margin: 14px 0 6px; }
+.gn-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.gn-sheet-name { font-family: var(--font-sans); font-size: 12px; color: var(--gn-muted, #888); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.gn-sheet-full {
+    flex-shrink: 0; font-family: var(--font-sans); font-size: 13px; font-weight: 700; color: var(--gn-accent, var(--navy));
+    background: none; border: 1px solid currentColor; border-radius: 999px; padding: 6px 12px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+}
+.gn-sheet-img {
+    display: block; width: 100%; height: auto; background: #fff; border-radius: 6px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.12); margin-bottom: 10px;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+}
+/* Dark mode: white-on-black music, easier on the eyes on a dark stage */
+.gn-dark .gn-sheet-img, .sv-dark .sv-img { filter: invert(1) hue-rotate(180deg); background: #fff; }
+
+/* Full screen viewer */
+.sv {
+    position: fixed; inset: 0; z-index: 1200; background: #f4f2ee;
+    display: flex; flex-direction: column;
+}
+.sv.hidden { display: none; }
+.sv-dark { background: #000; color: #eee; }
+.sv-top {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    padding-top: max(8px, env(safe-area-inset-top));
+    background: var(--navy); color: #fff; flex-shrink: 0;
+}
+.sv-dark .sv-top { background: #0a0f12; }
+.sv-top .gn-icon-btn { color: #fff; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.sv-title { flex: 1; min-width: 0; font-family: var(--font-sans); font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sv-actions { display: flex; gap: 4px; }
+.sv-body { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 8px; }
+.sv-pages { --sv-zoom: 1; margin: 0 auto; width: calc(var(--sv-zoom) * 100%); }
+.sv-img { display: block; width: 100%; height: auto; background: #fff; margin: 0 auto 8px; }
+@media (min-width: 1200px) {
+    .sv-pages { width: calc(var(--sv-zoom) * 1100px); }
+}
+body.sv-lock { overflow: hidden; }
+body.sv-lock .toast { z-index: 1300; }
