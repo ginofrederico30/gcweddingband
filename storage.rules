@@ -14,6 +14,8 @@ service firebase.storage {
 
     // Band members' personal sheet music: the member only (admin may read).
     // Active member = members/{uid} active and past the temporary password, as in firestore.rules.
+    // Reading Firestore from here needs Storage's service account to hold the cross-service rules
+    // role; the Firebase CLI offers to grant it when it publishes changed rules from a terminal.
     function isActiveMember(uid) {
       return request.auth != null && request.auth.uid == uid
           && firestore.exists(/databases/(default)/documents/members/$(uid))
