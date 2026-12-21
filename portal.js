@@ -1061,6 +1061,7 @@ function renderPresignedEditFields(clientId) {
   document.querySelectorAll('input[name="ps-scope-service"]').forEach(cb => {
     cb.checked = saved.includes(cb.value);
   });
+  syncBandSizeLabels('ps-scope-service', g('ps-event-date') && g('ps-event-date').value);
   if (g('ps-performance-fee')) g('ps-performance-fee').value = fmtMoneyInput(a.performanceFee || '');
   if (g('ps-transportation'))  g('ps-transportation').value  = fmtMoneyInput(a.transportation || '');
   if (g('ps-lodging'))         g('ps-lodging').value         = fmtMoneyInput(a.lodging || '');
@@ -1150,6 +1151,7 @@ function openClientDetail(clientId) {
   document.querySelectorAll('input[name="scope-service"]').forEach(cb => {
     cb.checked = savedServices.includes(cb.value);
   });
+  syncBandSizeLabels('scope-service', document.getElementById('ac-event-date').value);
 
   // Client-filled fields (readonly)
   const cl = contract.client || {};
@@ -1820,6 +1822,34 @@ function renderClientBandSchedule(clientId) {
 /* ============================================
    CLIENT CONTRACT
    ============================================ */
+/* ---- Band size by event date ----
+   Events on or after Jan 1, 2028 get the 9-piece band (trombone added). Nothing saved changes:
+   contracts keep the service value "8-Piece Reception Band" and their wording; only what is
+   shown is switched, so 2027 and earlier contracts read exactly as before. */
+const NINE_PIECE_FROM = '2028-01-01';
+const RECEPTION_BAND_SERVICE = '8-Piece Reception Band';
+function isNinePiece(eventDate) { return !!eventDate && String(eventDate) >= NINE_PIECE_FROM; }
+function bandSizeText(text, eventDate) {
+  if (!isNinePiece(eventDate)) return text;
+  return text
+    .replace(/10 individuals \(8 band members/g, '11 individuals (9 band members')
+    .replace(/\b8-(piece|Piece|PIECE)\b/g, '9-$1');
+}
+function applyBandSizeText(root, eventDate) {
+  if (!root || !isNinePiece(eventDate)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    const t = bandSizeText(n.nodeValue, eventDate);
+    if (t !== n.nodeValue) n.nodeValue = t;
+  }
+}
+function syncBandSizeLabels(inputName, eventDate) {
+  document.querySelectorAll(`input[name="${inputName}"][value="${RECEPTION_BAND_SERVICE}"]`).forEach(cb => {
+    const span = cb.parentElement && cb.parentElement.querySelector('.band-size-label');
+    if (span) span.textContent = bandSizeText(RECEPTION_BAND_SERVICE, eventDate);
+  });
+}
+
 function renderClientContract(clientId) {
   const client   = DB.getClients().find(c => c.id === clientId);
   if (!client) return;
@@ -1863,6 +1893,8 @@ function renderClientContract(clientId) {
       servicesList.innerHTML = '<li style="color:#aaa;font-style:italic">Scope of services to be confirmed by Good Company.</li>';
     }
   }
+  // 2028+ events: 9-piece wording (services list, performance block, meals count)
+  applyBandSizeText(document.getElementById('contract-print-area'), a.eventDate || client.eventDate);
 
   const unsignedSection     = document.getElementById('contract-unsigned-section');
   const clientSignedSection = document.getElementById('contract-client-signed-section');
@@ -4129,6 +4161,10 @@ document.addEventListener('DOMContentLoaded', function() {
     if (hybridCb) hybridCb.addEventListener('change', function() { if (this.checked) { if (liveCb)   liveCb.checked   = false; if (dutiesCb) dutiesCb.checked   = false; } });
   }
   wireCeremonyMutualExclusion('scope-service');
+  [['ac-event-date', 'scope-service'], ['ps-event-date', 'ps-scope-service']].forEach(([dateId, name]) => {
+    const d = document.getElementById(dateId);
+    if (d) d.addEventListener('change', () => syncBandSizeLabels(name, d.value));
+  });
   wireCeremonyMutualExclusion('ps-scope-service');
 
   /* ---- Hybrid Ceremony: Live/DJ moment toggles ---- */
