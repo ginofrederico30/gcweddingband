@@ -142,6 +142,7 @@ async function openMyPortal() {
     return;
   }
   history.replaceState(null, '', location.pathname + location.search + '#my-portal');
+  _mp.manageOpen = false;   // the tab always opens on payouts
   showView('view-my-portal');
   const root = document.getElementById('my-portal-root');
 
@@ -168,6 +169,12 @@ function renderMyPortal() {
   const root    = document.getElementById('my-portal-root');
   const isAdmin = _session.role === 'admin';
   const section = MY_PORTAL_SECTIONS.find(s => s.id === _mp.section) || MY_PORTAL_SECTIONS[0];
+
+  if (isAdmin && _mp.manageOpen) {
+    root.innerHTML = manageScreenHTML();
+    wireAdminBar(root);
+    return;
+  }
 
   let html = '';
   if (isAdmin) html += adminBarHTML();
@@ -455,6 +462,17 @@ function adminBarHTML() {
     `<button type="button" class="mp-chip${extraCls ? ' ' + extraCls : ''}${id === _mp.memberId ? ' active' : ''}" data-mp-view="${escHtml(id)}" aria-pressed="${id === _mp.memberId}">${icon || ''}${escHtml(label)}</button>`;
   const chips = chip(BUSINESS_VIEW, 'Good Company', 'mp-chip-business', '<i class="fas fa-briefcase"></i>')
     + _mp.members.map(m => chip(m.id, m.name, m.active ? '' : 'mp-chip-inactive')).join('');
+  return `
+    <div class="mp-admin-bar">
+      <div class="mp-viewas"><span class="mp-viewas-label">View as</span><div class="mp-chips" role="group" aria-label="View as">${chips}</div></div>
+      <button type="button" class="btn-secondary mp-manage-btn" id="mp-manage-toggle">
+        <i class="fas fa-users"></i> Band Members
+      </button>
+    </div>`;
+}
+
+/* Band Members: its own screen, with Back to return to payouts */
+function manageScreenHTML() {
   const status = m => !m.active
     ? '<span class="status-badge status-none">Inactive</span>'
     : m.mustChangePassword
@@ -476,13 +494,14 @@ function adminBarHTML() {
       Send it to them. They'll choose a new one when they sign in.</span>
     </div>` : ''}`).join('');
   return `
-    <div class="mp-admin-bar">
-      <div class="mp-viewas"><span class="mp-viewas-label">View as</span><div class="mp-chips" role="group" aria-label="View as">${chips}</div></div>
-      <button type="button" class="btn-secondary mp-manage-btn" id="mp-manage-toggle" aria-expanded="${_mp.manageOpen}">
-        <i class="fas fa-users"></i> Band Members
-      </button>
+    <button type="button" class="btn-back" id="mp-manage-back"><i class="fas fa-arrow-left"></i> Back</button>
+    <div class="page-header mp-header">
+      <div>
+        <span class="eyebrow-label">My Portal</span>
+        <h2>Band Members</h2>
+      </div>
     </div>
-    <div class="mp-manage${_mp.manageOpen ? '' : ' hidden'}" id="mp-manage">
+    <div class="mp-manage" id="mp-manage">
       ${rows || '<p class="mp-manage-empty">No band members yet.</p>'}
       <form id="mp-add-member" class="mp-add-member" novalidate>
         <h4>Add a band member</h4>
@@ -507,11 +526,9 @@ function wireAdminBar(root) {
   if (activeChip) activeChip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
   const toggle = root.querySelector('#mp-manage-toggle');
-  if (toggle) toggle.addEventListener('click', () => {
-    _mp.manageOpen = !_mp.manageOpen;
-    root.querySelector('#mp-manage').classList.toggle('hidden', !_mp.manageOpen);
-    toggle.setAttribute('aria-expanded', String(_mp.manageOpen));
-  });
+  if (toggle) toggle.addEventListener('click', () => { _mp.manageOpen = true; renderMyPortal(); window.scrollTo(0, 0); });
+  const back = root.querySelector('#mp-manage-back');
+  if (back) back.addEventListener('click', () => { _mp.manageOpen = false; renderMyPortal(); window.scrollTo(0, 0); });
 
   root.querySelectorAll('[data-mp-reset]').forEach(btn => btn.addEventListener('click', async () => {
     const m = _mp.members.find(x => x.id === btn.dataset.mpReset);

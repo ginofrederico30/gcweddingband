@@ -1844,3 +1844,6 @@ body.sv-lock .toast { z-index: 1300; }
 .gn-chips .mp-chip { flex-shrink: 0; white-space: nowrap; }
 .gn-dark .gn-chips .mp-chip { background: #1b242b; color: #cfd6db; border-color: #2c3740; }
 .gn-dark .gn-chips .mp-chip.active { background: var(--gn-accent); color: #0a0f12; border-color: var(--gn-accent); }
+
+/* Band Members screen */
+#mp-manage-back { margin-bottom: 14px; }
