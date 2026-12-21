@@ -75,6 +75,7 @@ service cloud.firestore {
     // Personal song notes (My Catalog), one doc per member per catalog song id.
     // Only the member reads and writes their own; admin may read, never write.
     // rev must go up by exactly one, so a device holding older notes can't overwrite newer ones.
+    // Admin's own catalog ("Good Company" in the portal) lives under the admin's uid
     match /songNotes/{uid}/songs/{songId} {
       function validNote() {
         return request.resource.data.keys().hasOnly(['text', 'rev', 'updatedAt'])
@@ -84,9 +85,9 @@ service cloud.firestore {
             && request.resource.data.updatedAt == request.time;
       }
       allow read:   if isAdmin() || (isOwner(uid) && isMember());
-      allow create: if isOwner(uid) && isMember() && validNote()
+      allow create: if isOwner(uid) && (isMember() || isAdmin()) && validNote()
                     && request.resource.data.rev == 1;
-      allow update: if isOwner(uid) && isMember() && validNote()
+      allow update: if isOwner(uid) && (isMember() || isAdmin()) && validNote()
                     && request.resource.data.rev == resource.data.rev + 1;
     }
 
@@ -99,8 +100,8 @@ service cloud.firestore {
             && request.resource.data.updatedAt == request.time;
       }
       allow read:           if isAdmin() || (isOwner(uid) && isMember());
-      allow create, update: if isOwner(uid) && isMember() && validSheets();
-      allow delete:         if isOwner(uid) && isMember();
+      allow create, update: if isOwner(uid) && (isMember() || isAdmin()) && validSheets();
+      allow delete:         if isOwner(uid) && (isMember() || isAdmin());
     }
   }
 }

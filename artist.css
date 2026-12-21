@@ -1833,3 +1833,14 @@ textarea.gn-note:focus { outline: none; border-color: var(--gn-accent); }
 }
 body.sv-lock { overflow: hidden; }
 body.sv-lock .toast { z-index: 1300; }
+
+/* View My Notes: admin's whose-notes pills */
+.gn-viewas {
+    flex-shrink: 0; padding: 8px 12px; border-bottom: 1px solid var(--gn-line, #e6e3dc);
+    background: var(--gn-bg, #f4f2ee); overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.gn-viewas.hidden { display: none; }
+.gn-chips { flex-wrap: nowrap; }
+.gn-chips .mp-chip { flex-shrink: 0; white-space: nowrap; }
+.gn-dark .gn-chips .mp-chip { background: #1b242b; color: #cfd6db; border-color: #2c3740; }
+.gn-dark .gn-chips .mp-chip.active { background: var(--gn-accent); color: #0a0f12; border-color: var(--gn-accent); }

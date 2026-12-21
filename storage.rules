@@ -22,13 +22,18 @@ service firebase.storage {
           && firestore.get(/databases/(default)/documents/members/$(uid)).data.active == true
           && firestore.get(/databases/(default)/documents/members/$(uid)).data.mustChangePassword != true;
     }
+    // Admin's own catalog ("Good Company" in the portal) lives under the admin's uid
+    function isAdminOwner(uid) {
+      return request.auth != null && request.auth.uid == uid
+          && request.auth.token.email == 'gino@gcweddingband.com';
+    }
     match /sheetMusic/{uid}/{songId}/{file} {
       allow read:   if isActiveMember(uid)
                     || (request.auth != null && request.auth.token.email == 'gino@gcweddingband.com');
-      allow create: if isActiveMember(uid)
+      allow create: if (isActiveMember(uid) || isAdminOwner(uid))
                     && request.resource.size <= 20 * 1024 * 1024
                     && request.resource.contentType.matches('application/pdf|image/(png|jpeg|webp|gif)');
-      allow delete: if isActiveMember(uid);
+      allow delete: if isActiveMember(uid) || isAdminOwner(uid);
     }
   }
 }

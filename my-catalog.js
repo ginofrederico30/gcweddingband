@@ -17,7 +17,7 @@ const NOTE_PENDING_KEY = 'gcNotePending:';  // + uid + ':' + songId → { text, 
 
 const _mc = {
   memberId:  null,    // whose notes are loaded
-  readOnly:  false,   // admin viewing a member
+  readOnly:  false,   // admin viewing a member (admin's own "Good Company" catalog is editable)
   notes:     {},      // songId → { text, rev }; text holds unsaved edits too
   sheets:    {},      // songId → sheet music files (see SDB)
   loadedFor: null,
@@ -233,6 +233,49 @@ function catalogSongs() {
 }
 
 /* ============================================
+   WHOSE CATALOG (admin)
+   Admin has their own catalog, shown as "Good Company" and stored under the admin's
+   own uid; band members' catalogs are read only. Members only ever see their own.
+   ============================================ */
+const GC_LABEL = 'Good Company';
+
+async function ensureCatalogOwner() {
+  if (_session.role !== 'admin') {
+    _mc.memberId = _session.uid;
+    _mc.readOnly = false;
+    return true;
+  }
+  if (!_mc.members) {
+    try { _mc.members = await MDB.listMembers(); }
+    catch (e) { console.error('Member list error:', e); return false; }
+  }
+  const valid = _mc.memberId === _session.uid || _mc.members.some(m => m.id === _mc.memberId);
+  setCatalogOwner(valid ? _mc.memberId : _session.uid);
+  return true;
+}
+
+/* Switch whose catalog is shown; anything typed is sent first under its own owner */
+function setCatalogOwner(id) {
+  if (_mc.memberId !== id) flushAllNotes();
+  _mc.memberId = id;
+  _mc.readOnly = _session.role === 'admin' && id !== _session.uid;
+}
+
+function catalogOwnerName(id) {
+  if (id === _session.uid) return GC_LABEL;
+  const m = (_mc.members || []).find(x => x.id === id);
+  return m ? m.name : '';
+}
+
+/* "Good Company" first, then every band member (same pills as My Payout) */
+function catalogChipsHTML(attr) {
+  const chip = (id, label, extra, icon) =>
+    `<button type="button" class="mp-chip${extra ? ' ' + extra : ''}${id === _mc.memberId ? ' active' : ''}" ${attr}="${escHtml(id)}" aria-pressed="${id === _mc.memberId}">${icon || ''}${escHtml(label)}</button>`;
+  return chip(_session.uid, GC_LABEL, 'mp-chip-business', '<i class="fas fa-briefcase"></i>')
+    + (_mc.members || []).map(m => chip(m.id, m.name, m.active ? '' : 'mp-chip-inactive')).join('');
+}
+
+/* ============================================
    MY CATALOG TAB
    ============================================ */
 async function openMyCatalog() {
@@ -248,21 +291,8 @@ async function openMyCatalog() {
   showView('view-my-catalog');
   const root = document.getElementById('my-catalog-root');
 
-  if (_session.role === 'member') {
-    _mc.memberId = _session.uid;
-    _mc.readOnly = false;
-  } else {
-    _mc.readOnly = true;
-    if (!_mc.members) {
-      root.innerHTML = '<p class="empty-state">Loading…</p>';
-      try { _mc.members = await MDB.listMembers(); }
-      catch (e) { console.error('Member list error:', e); root.innerHTML = '<p class="empty-state">Could not load band members.</p>'; return; }
-    }
-    if (!_mc.members.some(m => m.id === _mc.memberId)) {
-      const first = _mc.members.find(m => m.active) || _mc.members[0];
-      _mc.memberId = first ? first.id : null;
-    }
-  }
+  if (_session.role === 'admin' && !_mc.members) root.innerHTML = '<p class="empty-state">Loading…</p>';
+  if (!(await ensureCatalogOwner())) { root.innerHTML = '<p class="empty-state">Could not load band members.</p>'; return; }
   renderMyCatalog();
 }
 
@@ -276,17 +306,16 @@ async function renderMyCatalog() {
       </div>
     </div>`;
   if (_session.role === 'admin') {
-    const chips = (_mc.members || []).map(m =>
-      `<button type="button" class="mp-chip${m.id === _mc.memberId ? ' active' : ''}${m.active ? '' : ' mp-chip-inactive'}" data-mc-member="${escHtml(m.id)}" aria-pressed="${m.id === _mc.memberId}">${escHtml(m.name)}</button>`).join('');
-    const m = (_mc.members || []).find(x => x.id === _mc.memberId);
-    head = `<div class="mp-admin-bar"><div class="mp-viewas"><span class="mp-viewas-label">View as</span><div class="mp-chips" role="group" aria-label="View as">${chips}</div></div></div>`
-      + (m ? `<div class="mp-viewing-banner"><i class="fas fa-eye"></i> Viewing as <strong>${escHtml(m.name)}</strong><span>Read only</span></div>` : '')
+    const viewing = _mc.readOnly ? catalogOwnerName(_mc.memberId) : '';
+    head = `<div class="mp-admin-bar"><div class="mp-viewas"><span class="mp-viewas-label">View as</span><div class="mp-chips" role="group" aria-label="View as">${catalogChipsHTML('data-mc-member')}</div></div></div>`
+      + (viewing ? `<div class="mp-viewing-banner"><i class="fas fa-eye"></i> Viewing as <strong>${escHtml(viewing)}</strong><span>Read only</span></div>` : '')
       + head;
   }
   root.innerHTML = head + '<div id="mc-body"><p class="empty-state">Loading…</p></div>';
   root.querySelectorAll('[data-mc-member]').forEach(b => b.addEventListener('click', () => {
     if (_mc.memberId === b.dataset.mcMember) return;
-    _mc.memberId = b.dataset.mcMember;
+    if (_mc.openSongId) flushNote(_mc.openSongId);
+    setCatalogOwner(b.dataset.mcMember);
     _mc.openSongId = null;
     renderMyCatalog();
   }));
@@ -427,19 +456,9 @@ async function openGigNotes(clientId) {
   if (!_session || _session.role === 'guest') return;
   if (!gigSetlistReady(clientId)) { showToast('Setlist not ready yet'); return; }
 
-  // Admin reads the member picked in My Catalog (the first active member by default)
-  if (_session.role === 'member') { _mc.memberId = _session.uid; _mc.readOnly = false; }
-  else {
-    _mc.readOnly = true;
-    if (!_mc.members) {
-      try { _mc.members = await MDB.listMembers(); } catch (e) { showToast('Could not load band members.'); return; }
-    }
-    if (!_mc.memberId) {
-      const first = _mc.members.find(m => m.active) || _mc.members[0];
-      if (!first) { showToast('No band members yet.'); return; }
-      _mc.memberId = first.id;
-    }
-  }
+  // Admin opens their own "Good Company" notes, or whoever is picked in My Catalog;
+  // the pills at the top switch to anyone else's (read only)
+  if (!(await ensureCatalogOwner())) { showToast('Could not load band members.'); return; }
 
   const catalogIds = new Set(ADB.getMasterSongs().map(s => s.id));
   _gn.pages = [];
@@ -461,10 +480,7 @@ async function openGigNotes(clientId) {
   if (_gn.hint) gnSetPref('gcNotesSwipeHint', hintCount + 1);
   const client = ADB.getClients().find(c => c.id === clientId);
   document.getElementById('gn-gig-name').textContent = client ? (client.spouseName ? client.name + ' & ' + client.spouseName : client.name) : 'My Notes';
-  const banner = document.getElementById('gn-readonly');
-  const viewing = _session.role === 'admin' ? (_mc.members || []).find(m => m.id === _mc.memberId) : null;
-  banner.classList.toggle('hidden', !viewing);
-  if (viewing) banner.textContent = 'Viewing ' + viewing.name + ', read only';
+  updateGigNotesOwnerBar();
 
   const root = document.getElementById('gig-notes-view');
   root.classList.remove('hidden');
@@ -475,17 +491,46 @@ async function openGigNotes(clientId) {
   requestWakeLock();
   document.getElementById('gn-page').innerHTML = '<p class="gn-empty">Loading notes…</p>';
 
-  // Load every note now so paging works with no connection
+  await loadGigNotesOwner();
+}
+
+/* Load every note now so paging works with no connection */
+async function loadGigNotesOwner() {
   const memberId = _mc.memberId;
   try { await loadNotesFor(memberId); }
   catch (e) {
     console.error('Notes load error:', e);
-    if (_gn.open) document.getElementById('gn-page').innerHTML = '<p class="gn-empty">Could not load your notes. Check your connection and try again.</p>';
+    if (_gn.open && memberId === _mc.memberId) document.getElementById('gn-page').innerHTML = '<p class="gn-empty">Could not load notes. Check your connection and try again.</p>';
     return;
   }
   if (!_gn.open || memberId !== _mc.memberId) return;
   renderGigNotesPage();
   preloadGigSheets();
+}
+
+/* Admin: whose notes pills + the read-only line */
+function updateGigNotesOwnerBar() {
+  const bar = document.getElementById('gn-viewas');
+  const admin = _session.role === 'admin';
+  bar.classList.toggle('hidden', !admin);
+  if (admin) {
+    bar.innerHTML = `<div class="mp-chips gn-chips" role="group" aria-label="Whose notes">${catalogChipsHTML('data-gn-member')}</div>`;
+    const active = bar.querySelector('.mp-chip.active');
+    if (active) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+    bar.querySelectorAll('[data-gn-member]').forEach(b => b.addEventListener('click', () => {
+      if (b.dataset.gnMember === _mc.memberId) return;
+      const cur = _gn.pages[_gn.index];
+      if (cur && cur.songId) flushNote(cur.songId);
+      setCatalogOwner(b.dataset.gnMember);
+      _gn.editing = false;
+      updateGigNotesOwnerBar();
+      document.getElementById('gn-page').innerHTML = '<p class="gn-empty">Loading notes…</p>';
+      loadGigNotesOwner();   // stays on the same song
+    }));
+  }
+  const banner = document.getElementById('gn-readonly');
+  banner.classList.toggle('hidden', !_mc.readOnly);
+  if (_mc.readOnly) banner.textContent = 'Viewing ' + catalogOwnerName(_mc.memberId) + ', read only';
 }
 
 function closeGigNotes(fromBack) {
@@ -775,8 +820,10 @@ async function uploadSheets(songId, fileList) {
         const r = await step(pg.blob, `${base}-p${p + 1}.${pg.ext}`, pg.type);
         entry.pages.push({ path: r.path, url: r.url, w: pg.w, h: pg.h });
       }
-      const next = sheetsOf(songId).concat(entry);
       stage = 'save';
+      // Switched whose catalog during the upload: add to the uploader's own list from the server
+      const current = uid === _mc.memberId ? sheetsOf(songId) : ((await SDB.getAll(uid))[songId] || []);
+      const next = current.concat(entry);
       await SDB.save(uid, songId, next);
       if (uid === _mc.memberId) _mc.sheets[songId] = next;
       added++;
