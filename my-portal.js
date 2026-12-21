@@ -23,16 +23,28 @@ const PAYOUT_PARTS = [
 /* The single source of payout numbers:
    { [gigId]: { reception, mc, cocktail, ceremony, travel, total, included, notSet } }.
    Reads this member's row of each gig's payout table (payouts/{memberId}/gigs/{gigId}),
-   entered by admin on the contract screen. No row yet = included, $0, not set. */
+   entered by admin on the contract screen. No row yet = $0, not set, and included unless the
+   member's payoutsFrom date is after the gig. */
+function mpMemberRecord(memberId) {
+  const m = (_mp.members || []).find(x => x.id === memberId);
+  if (m) return m;
+  return _session && _session.uid === memberId ? _session.member : null;
+}
+function gigEventDate(gigId) {
+  const c = ADB.getClients().find(x => x.id === gigId) || {};
+  return (ADB.getContract(gigId).admin || {}).eventDate || c.eventDate || '';
+}
+
 async function getPayoutsForMember(memberId, gigIds) {
   const docs = await MDB.getPayoutDocs(memberId);
+  const member = mpMemberRecord(memberId);
   const out = {};
   gigIds.forEach(id => {
     const d = docs[id];
     const row = {};
     PAYOUT_PARTS.forEach(([k]) => { row[k] = d && typeof d[k] === 'number' ? d[k] : 0; });
     row.total    = PAYOUT_PARTS.reduce((sum, [k]) => sum + row[k], 0);
-    row.included = !d || d.included !== false;
+    row.included = d ? d.included !== false : memberOnGigByDefault(member, gigEventDate(id));
     row.notSet   = !d || PAYOUT_PARTS.every(([k]) => typeof d[k] !== 'number');
     out[id] = row;
   });
@@ -451,6 +463,8 @@ function adminBarHTML() {
   const rows = _mp.members.map(m => `
     <div class="mp-member-row">
       <div class="mp-member-info"><strong>${escHtml(m.name)}</strong><span>${escHtml(m.email)}</span></div>
+      <label class="mp-member-from" title="On gigs from this date by default. Leave blank for all gigs.">Gigs from
+        <input type="date" data-mp-from="${escHtml(m.id)}" value="${escHtml(m.payoutsFrom || '')}"></label>
       ${status(m)}
       ${m.active ? `<button type="button" class="mp-link-btn" data-mp-reset="${escHtml(m.id)}">Reset password</button>` : ''}
       <button type="button" class="mp-link-btn" data-mp-toggle-active="${escHtml(m.id)}">${m.active ? 'Deactivate' : 'Reactivate'}</button>
@@ -475,6 +489,8 @@ function adminBarHTML() {
         <div class="field-group"><label for="mp-new-name">Name</label><input type="text" id="mp-new-name" required></div>
         <div class="field-group"><label for="mp-new-email">Email</label><input type="email" id="mp-new-email" required></div>
         <div class="field-group"><label for="mp-new-pw">Temporary password</label><input type="text" id="mp-new-pw" required autocomplete="off" placeholder="At least 6 characters"></div>
+        <div class="field-group"><label for="mp-new-from">On gigs from <span class="mp-optional">(optional)</span></label><input type="date" id="mp-new-from"></div>
+        <p class="mp-hint">For a new player: they start out unchecked on gigs before this date. Leave blank to put them on every gig.</p>
         <p class="form-error hidden" id="mp-add-error"></p>
         <button type="submit" class="btn-primary">Add Member</button>
       </form>
@@ -534,6 +550,20 @@ function wireAdminBar(root) {
     }
   }));
 
+  root.querySelectorAll('[data-mp-from]').forEach(inp => inp.addEventListener('change', async () => {
+    const m = _mp.members.find(x => x.id === inp.dataset.mpFrom);
+    if (!m) return;
+    try {
+      await MDB.setPayoutsFrom(m.id, inp.value);
+      showToast(inp.value ? m.name + ' is on gigs from ' + fmtDateShort(inp.value) + ' by default.' : m.name + ' is on every gig by default.');
+      _mp.members = await MDB.listMembers();
+      renderMyPortal();
+    } catch (e) {
+      console.error(e);
+      showToast('Could not update member.');
+    }
+  }));
+
   const form = root.querySelector('#mp-add-member');
   if (form) form.addEventListener('submit', async e => {
     e.preventDefault();
@@ -542,13 +572,14 @@ function wireAdminBar(root) {
     const name  = root.querySelector('#mp-new-name').value.trim();
     const email = root.querySelector('#mp-new-email').value.trim();
     const pw    = root.querySelector('#mp-new-pw').value;
+    const from  = root.querySelector('#mp-new-from').value;
     const fail  = msg => { errEl.textContent = msg; errEl.classList.remove('hidden'); };
     if (!name || !email) return fail('Name and email are required.');
     if (pw.length < 6)   return fail('Temporary password must be at least 6 characters.');
     const btn = form.querySelector('button[type="submit"]');
     btn.disabled = true;
     try {
-      const uid = await MDB.createMember(name, email, pw);
+      const uid = await MDB.createMember(name, email, pw, from);
       showToast(name + ' added. Share the temporary password with them.');
       _mp.members  = await MDB.listMembers();
       _mp.memberId = uid;

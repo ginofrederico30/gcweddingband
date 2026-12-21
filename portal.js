@@ -694,7 +694,9 @@ async function renderPayoutsCard(clientId) {
     const d = docs[m.id] || {};
     const vals = {};
     PAYOUT_KEYS.forEach(k => { vals[k] = typeof d[k] === 'number' ? d[k] : null; });
-    return { id: m.id, name: m.name, active: m.active, included: docs[m.id] ? d.included !== false : true, sub: false, vals };
+    const evDate = (DB.getContract(clientId).admin || {}).eventDate || ((DB.getClients().find(c => c.id === clientId) || {}).eventDate);
+    const included = docs[m.id] ? d.included !== false : memberOnGigByDefault(m, evDate);
+    return { id: m.id, name: m.name, active: m.active, included, sub: false, vals };
   }).concat((subs || []).map(subPayoutRow));
   _subNameSuggestions = [...new Set(Object.values(allSubs).flat().map(x => (x.name || '').trim()).filter(Boolean))].sort();
 

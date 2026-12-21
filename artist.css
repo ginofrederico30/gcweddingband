@@ -1338,6 +1338,12 @@
 .mp-biz-amount { font-family: var(--font-serif); font-size: 22px; letter-spacing: 1px; margin-top: 4px; opacity: 0.85; }
 .mp-biz-keeps .mp-total-amount { margin-top: 4px; }
 .mp-biz-sub { flex-basis: 100%; }
+/* Band member "gigs from" date */
+.mp-member-from { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-sans); font-size: 12px; color: #888; }
+.mp-member-from input { padding: 3px 6px; border: 1px solid #d8d4cc; border-radius: 6px; font-family: var(--font-sans); font-size: 12px; color: var(--navy); background: #fff; }
+.mp-optional { font-weight: 400; color: #999; }
+.mp-hint { font-family: var(--font-sans); font-size: 12px; color: #888; margin: -4px 0 10px; }
+
 /* Tax set-aside */
 .mp-header-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 18px; }
 .mp-tax-control { display: flex; align-items: center; gap: 8px; }

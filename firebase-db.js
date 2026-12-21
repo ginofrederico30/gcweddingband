@@ -278,6 +278,13 @@ const ADB = {
    ============================================ */
 const SUBS_PAYOUT_ID = '_subs';
 
+/* A member with no saved payout row for a gig is on it by default, unless they have a
+   payoutsFrom date (a newer player) and the gig is before it. A saved row always wins. */
+function memberOnGigByDefault(member, eventDate) {
+  const from = member && member.payoutsFrom;
+  return !from || !eventDate || String(eventDate) >= from;
+}
+
 const MDB = {
   async getMember(uid) {
     const snap = await _db.doc('members/' + uid).get();
@@ -292,14 +299,24 @@ const MDB = {
   },
 
   /* Admin only — creates the login without signing the admin out */
-  async createMember(name, email, tempPassword) {
+  async createMember(name, email, tempPassword, payoutsFrom) {
     const uid = await createClientAuth(email, tempPassword);
     const now = firebase.firestore.FieldValue.serverTimestamp();
-    await _db.doc('members/' + uid).set({
+    const doc = {
       name, email: email.toLowerCase(), active: true, mustChangePassword: true,
       createdAt: now, updatedAt: now
-    });
+    };
+    if (payoutsFrom) doc.payoutsFrom = payoutsFrom;
+    await _db.doc('members/' + uid).set(doc);
     return uid;
+  },
+
+  /* Admin only. payoutsFrom ('YYYY-MM-DD'): on gigs from this date by default; '' clears it */
+  setPayoutsFrom(uid, payoutsFrom) {
+    return _db.doc('members/' + uid).update({
+      payoutsFrom: payoutsFrom ? payoutsFrom : firebase.firestore.FieldValue.delete(),
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
   },
 
   /* Admin only */
