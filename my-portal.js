@@ -182,7 +182,7 @@ function renderMyPortal() {
   if (isAdmin && _mp.memberId) {
     const m = _mp.members.find(x => x.id === _mp.memberId);
     const who = isBusiness ? 'Good Company' : m.name;
-    html += `<div class="mp-viewing-banner${isBusiness ? ' mp-viewing-business' : ''}"><i class="fas ${isBusiness ? 'fa-briefcase' : 'fa-eye'}"></i> Viewing as <strong>${escHtml(who)}</strong><span>Read only</span></div>`;
+    html += `<div class="mp-viewing-banner${isBusiness ? ' mp-viewing-business' : ''}"><i class="fas ${isBusiness ? 'fa-briefcase' : 'fa-eye'}"></i> Viewing as <strong>${escHtml(who)}</strong></div>`;
   }
   if (!isBusiness && MY_PORTAL_SECTIONS.length > 1) {
     html += '<div class="mp-subnav">' + MY_PORTAL_SECTIONS.map(s =>
