@@ -758,10 +758,12 @@ async function uploadSheets(songId, fileList) {
     const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const base = `sheetMusic/${uid}/${songId}/${id}`;
     const uploaded = [];
+    let stage = 'prepare';
     try {
       setSheetBusy(songId, 'Preparing ' + label + '...');
       const pages = type === 'application/pdf' ? await pdfToPages(file, n => setSheetBusy(songId, `Preparing ${label}, page ${n}...`))
                                                : [await imageToPage(file, type)];
+      stage = 'upload';
       const entry = { id, name: file.name, kind: type === 'application/pdf' ? 'pdf' : 'image', size: file.size, uploadedAt: Date.now(), pages: [] };
       const total = pages.reduce((sum, p) => sum + p.blob.size, 0) + (entry.kind === 'pdf' ? file.size : 0);
       let done = 0;
@@ -774,13 +776,16 @@ async function uploadSheets(songId, fileList) {
         entry.pages.push({ path: r.path, url: r.url, w: pg.w, h: pg.h });
       }
       const next = sheetsOf(songId).concat(entry);
+      stage = 'save';
       await SDB.save(uid, songId, next);
       if (uid === _mc.memberId) _mc.sheets[songId] = next;
       added++;
     } catch (e) {
-      console.error('Sheet upload error:', e);
+      console.error('Sheet upload error (' + stage + '):', e);
       uploaded.forEach(path => SDB.remove(path).catch(() => {}));   // don't leave half an upload behind
-      showToast(e && e.userMessage ? e.userMessage : "Couldn't upload " + file.name + '. Check your connection and try again.');
+      // The step and error code help tell a connection problem from a permission one
+      const code = e && (e.code || e.name) ? ' [' + stage + ': ' + (e.code || e.name) + ']' : ' [' + stage + ']';
+      showToast(e && e.userMessage ? e.userMessage : "Couldn't upload " + file.name + '.' + code);
     }
   }
   setSheetBusy(songId, null);
