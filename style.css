@@ -304,7 +304,7 @@ img {
 .banner {
     width: 100%;
     min-height: 100vh;
-    background-image: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.58)), url('background.jpg');
+    background-image: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.58)), url('hero-2400.webp');
     background-size: cover;
     background-position: center;
     display: flex;
@@ -491,7 +491,7 @@ img {
 /* ---- Showcase ---- */
 #showcase {
     padding: 100px 0;
-    background-image: url('fall-showcase.jpg');
+    background-image: url('showcase-bg.webp');
     background-size: cover;
     background-position: center top;
     background-attachment: fixed;
@@ -1840,4 +1840,11 @@ img {
 @media only screen and (min-device-width: 768px) and (max-device-width: 1366px) and (orientation: landscape) {
     .features-img { display: none; }
     .features { flex-basis: 100%; }
+}
+
+/* Phones get a smaller, taller crop of the hero photo */
+@media (max-width: 768px) {
+    .banner {
+        background-image: linear-gradient(rgba(0,0,0,0.58), rgba(0,0,0,0.58)), url('hero-phone.webp');
+    }
 }
