@@ -360,6 +360,29 @@
     white-space: nowrap;
 }
 
+/* ---- Side-by-side sets (desktop only) ---- */
+.setlist-sbs-toggle { display: none; }
+@media (min-width: 1024px) and (hover: hover) {
+    .setlist-sbs-toggle { display: inline-flex; align-items: center; gap: 6px; }
+    .setlist-sbs .setlist-sets {
+        display: grid;
+        grid-template-columns: repeat(var(--set-cols, 2), minmax(0, 1fr));
+        gap: 0 8px;
+        align-items: start;
+    }
+    .setlist-sbs .setlist-break-divider { display: none; }
+    .setlist-sbs .setlist-set-block { padding: 0 16px 20px; }
+    .setlist-sbs .setlist-set-block:not(:first-child) { border-left: 1px solid #eeece6; }
+    .setlist-sbs .setlist-rows { min-height: 120px; }
+    /* Three narrow columns: put lead singer and badges on a second line */
+    .setlist-sbs .setlist-sets.cols-3 .setlist-row { flex-wrap: wrap; gap: 2px 8px; }
+    .setlist-sbs .setlist-sets.cols-3 .setlist-drag-handle { order: 1; }
+    .setlist-sbs .setlist-sets.cols-3 .setlist-num { order: 2; }
+    .setlist-sbs .setlist-sets.cols-3 .setlist-info { order: 3; }
+    .setlist-sbs .setlist-sets.cols-3 .setlist-remove-btn { order: 4; }
+    .setlist-sbs .setlist-sets.cols-3 .setlist-meta { order: 5; flex: 0 0 100%; padding-left: 50px; flex-wrap: wrap; gap: 5px; margin-top: 2px; }
+}
+
 /* ---- Add Song Modal items ---- */
 .add-song-item {
     display: flex;

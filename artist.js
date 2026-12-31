@@ -1090,7 +1090,7 @@ function _renderSetlistUI() {
       </div>`;
   }
 
-  let html = timingBanner + buildSetHTML(0);
+  let html = timingBanner + `<div class="setlist-sets${sets >= 3 ? ' cols-3' : ''}" style="--set-cols:${Math.min(sets, 3)}">` + buildSetHTML(0);
   for (let si = 1; si < sets; si++) {
     const bMin = breaks[si - 1] || 0;
     const breakLabel = bMin > 0 ? `${bMin}-Minute Break` : 'No Break';
@@ -1100,11 +1100,35 @@ function _renderSetlistUI() {
         <div class="setlist-break-line"></div>
       </div>` + buildSetHTML(si);
   }
+  html += '</div>';
   container.innerHTML = html;
+  _applySetlistSideBySide();
 
   _attachSetlistEvents();
   _renderLeadCounts();
   _renderUnplacedRequests();
+}
+
+/* Side-by-side sets (desktop only; the CSS ignores it on small or touch screens) */
+const SETLIST_SBS_KEY = 'gcSetlistSideBySide';
+function _setlistSideBySideOn() {
+  try { return localStorage.getItem(SETLIST_SBS_KEY) === '1'; } catch (e) { return false; }
+}
+function _applySetlistSideBySide() {
+  const on = _setlistSideBySideOn();
+  const container = document.getElementById('setlist-container');
+  if (container) container.classList.toggle('setlist-sbs', on);
+  const btn = document.getElementById('btn-setlist-sbs');
+  if (btn) {
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.innerHTML = on
+      ? '<i class="fas fa-bars"></i> <span>Stacked</span>'
+      : '<i class="fas fa-columns"></i> <span>Side by Side</span>';
+  }
+}
+function _toggleSetlistSideBySide() {
+  try { localStorage.setItem(SETLIST_SBS_KEY, _setlistSideBySideOn() ? '0' : '1'); } catch (e) {}
+  _applySetlistSideBySide();
 }
 
 function _attachSetlistEvents() {
@@ -2317,6 +2341,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (_currentClientId) saveVendorMealSelectionsArtist(_currentClientId);
   });
 
+  document.getElementById('btn-setlist-sbs').addEventListener('click', _toggleSetlistSideBySide);
   document.getElementById('btn-download-setlist').addEventListener('click', () => {
     if (_currentClientId) downloadSetlistPDF();
   });
